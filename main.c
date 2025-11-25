@@ -2,24 +2,21 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <signal.h>
+#include <string.h>
+#include <unistd.h>
 
 bool stop_cmd = true;
-struct sigaction {
-    void (*sa_handler)(int); /* gestionnaire, interface simple */
-    void (* sa_sigaction) (int, siginfo_t *, void *); /* gestionnaire, interface compl`ete */
-    sigset_t sa_mask; /* signaux `a bloquer pendant le traitement */
-    int sa_flags; /* options */
-};
+pid_t pid_comm_actuelle;
 
-// Handler pour avoir l'arrêt de commande
+
 void handler(int sig) {
-    printf("Arrêt de la commande");
     stop_cmd = false;
+    kill(pid_comm_actuelle, sig);
+    
 }
 
 
 int main() {
-    // TODO: Ici on remplacera normalement par le fait qu'on est censé attraper l'interruption (Ctrl-D/Ctrl-C)
     // (Sauf que personne ne se souvient du TP donc on laissera true)
     struct sigaction nvt,old;
     memset(&nvt, 0, sizeof(nvt));
@@ -36,6 +33,19 @@ int main() {
         fgetc( stdin ); 
 
         // Traitement de la commande en question, stockée dans input
+        // TODO : Retirer ça pck c'est n'imp'
+        if (strcmp(input, "exit")==0) {exit(0);}
+        else if (strcmp(input,"myps")==0) {
+            pid_comm_actuelle = fork();
+            if (pid_comm_actuelle == 0) {
+                int code = execlp("dc", "dc", NULL);
+                exit(code);
+            }
+            else{
+                wait(NULL);
+            }
+        } 
+
         
         // Fin
         free(input); // libérer la mémoire

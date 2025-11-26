@@ -17,32 +17,35 @@
 char** parse(char* word, char** sentence, int n) {
     // word is the thing read, sentence is the command made to be push to execvp, n is the length of sentence
     // pas de switch car char*
-    char** new = (char**)malloc(sizeof(char*)*n+2)
+    // revpir l'interet de word -> sentence[0]
+    char** new = (char**)malloc(sizeof(char*)*n+2);
     int i = 0;
     if (strcmp(word, "myps")==0) {
-        new[i] = "ps";
-        i = 1;
-    } else if (strcmp(word, "mypstree")) {
+        new[i] = "ps"; //ps -e -o pid,ppid,uid,vsz,rss,comm
+        i = 0;
+    } else if (strcmp(word, "mypstree")==0) {
         new[i] = "pstree";
         new[i+1] = "-p";
-        i = 2;
-    } else if (strcmp(word, "mynetstat")) {
+        i = 1;
+    } else if (strcmp(word, "mynetstat")==0) {
         new[i] = "netstat";
-        new[i+1] = "-tunap"
-        i = 2;
-    } else if (strcmp(word, "myarp")) {
+        new[i+1] = "-tunap";
+        i = 1;
+    } else if (strcmp(word, "myarp")==0) {
         new[i] = "arp";
-        new[i+1] = "-n"
-        i = 2
-    } else if (strcmp(word, "myexe")) {
+        new[i+1] = "-n";
+        i = 1;
+    } else if (strcmp(word, "myexe")==0) {
         new[i] = "grep";
         new[i+1] = ".elf"; // aucune idee
-        i = 2;
+        i = 1;
+    } else {
+        new[i] = sentence[i];
     }
-    for (int k=0;k<n; i=i+1) {
+    for (int k=1;k<n; k=k+1) { // mettre un flag si "nos" commandes (pas poss fork-exec) (en new[n+i+1])
         new[k+i] = sentence[k];
     }
-    new[n+i-1] = NULL;
+    new[n+i] = NULL;
     return new;
 }
 

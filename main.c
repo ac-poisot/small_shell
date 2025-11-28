@@ -4,50 +4,54 @@
 #include <signal.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/wait.h>
+#include <errno.h>
 
-bool stop_cmd = true;
-pid_t pid_comm_actuelle;
-
+pid_t pid_comm_actuelle = -1;
 
 void handler(int sig) {
-    stop_cmd = false;
-    kill(pid_comm_actuelle, sig);
-    
+    if (pid_comm_actuelle > 0) {
+        kill(pid_comm_actuelle, SIGINT);
+
+        waitpid(pid_comm_actuelle, NULL, WNOHANG);
+
+        pid_comm_actuelle = -1;
+        write(1, "\n", 1);
+    }
 }
 
-
 int main() {
-    // (Sauf que personne ne se souvient du TP donc on laissera true)
-    struct sigaction nvt,old;
+    struct sigaction nvt;
     memset(&nvt, 0, sizeof(nvt));
     nvt.sa_handler = handler;
-    sigaction(SIGINT, &nvt, &old);
+    sigaction(SIGINT, &nvt, NULL);
 
-    char* input;
-    while (true) {
-        input = malloc(1000 * sizeof(char)); // on alloue de la mémoire --> tas
+    char *input = malloc(1000);
 
-        printf( "$>" );
-        fflush( stdout );
-        scanf( "%[^\n]", input );
-        fgetc( stdin ); 
+    while (1) {
 
-        // Traitement de la commande en question, stockée dans input
-        // TODO : Retirer ça pck c'est n'imp'
-        if (strcmp(input, "exit")==0) {exit(0);}
-        else if (strcmp(input,"myps")==0) {
+        printf("$> ");
+        fflush(stdout);
+
+        if (!fgets(input, 1000, stdin)) continue;
+
+        input[strcspn(input, "\n")] = 0;
+
+        if (strcmp(input, "exit") == 0)
+            exit(0);
+
+        if (strcmp(input, "myps") == 0) {
+
             pid_comm_actuelle = fork();
-            if (pid_comm_actuelle == 0) {
-                int code = execlp("dc", "dc", NULL);
-                exit(code);
-            }
-            else{
-                wait(NULL);
-            }
-        } 
 
-        
-        // Fin
-        free(input); // libérer la mémoire
+            if (pid_comm_actuelle == 0) {
+                execlp("dc", "dc", NULL);
+                perror("execlp");
+                exit(1);
+            } else {
+                waitpid(pid_comm_actuelle, NULL, 0);
+                pid_comm_actuelle = -1;
+            }
+        }
     }
 }

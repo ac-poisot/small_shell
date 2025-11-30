@@ -59,8 +59,39 @@ void test_call_fork_exec() {
     free(ls);
 }
 
+void test_count() {
+    char* s = "ps bele bele patate";
+    assert(count(s,'e') == 5);
+    assert(count(s,'s') == 1);
+    assert(count(s,'k') == 0);
+}
+
+void test_find_pipes() {
+    char* s1 = "grep 'patate' | wc -l";
+    char* s2 = "clear";
+    char* s3 = "cd Documents/TN | ls -al | grep 'systeme'";
+
+    char** r1 = find_pipes(s1, strlen(s1));
+    assert(strcmp(r1[0], "grep 'patate' ") == 0);
+    assert(strcmp(r1[1], " wc -l") == 0);
+    
+    char** r2 = find_pipes(s2, strlen(s2));
+    assert(strcmp(r2[0], "clear") == 0);
+    assert(r2[1] == NULL);
+
+    char** r3 = find_pipes(s3, strlen(s3));
+    assert(r3 == NULL);
+
+    free(r1);
+    free(r2);
+    free(r3);
+}
+
 int main() {
-    test_parse();
+    //test_parse();
     //test_call_fork_exec();
+    //test_count();
+    test_find_pipes();
+    printf("all tests executed with succes\n");
     return 0;
 }

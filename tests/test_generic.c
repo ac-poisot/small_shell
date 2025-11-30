@@ -87,11 +87,42 @@ void test_find_pipes() {
     free(r3);
 }
 
+void test_find_redirect() {
+    char* s1 = "grep 'patate' | wc -l > bele.txt";
+    char* s2 = "clear";
+    char* s3 = "Documents/TN/reponses.txt < grep";
+
+    char** r1 = find_pipes(s1, strlen(s1));
+    char** r2 = find_pipes(s2, strlen(s2));
+    char** r3 = find_pipes(s3, strlen(s3));
+
+    char** r11 = find_redirect(r1);
+    assert(strcmp(r11[0], "grep 'patate' ") == 0);
+    assert(strcmp(r11[1], " wc -l ") == 0);
+    assert(strcmp(r11[2], " bele.txt") == 0);
+
+    char** r22 = find_redirect(r2);
+    assert(strcmp(r22[0], "clear") == 0);
+    assert(r2[1] == NULL);
+
+    char** r33 = find_redirect(r3);
+    assert(strcmp(r33[0], "Documents/TN/reponses.txt ") == 0);
+    assert(strcmp(r33[1], " grep") == 0);
+
+    free(r1);
+    free(r2);
+    free(r3);
+    free(r11);
+    free(r22);
+    free(r33);
+}
+
 int main() {
     //test_parse();
     //test_call_fork_exec();
     //test_count();
-    test_find_pipes();
+    //test_find_pipes();
+    test_find_redirect();
     printf("all tests executed with succes\n");
     return 0;
 }

@@ -62,17 +62,16 @@ char** find_redirect(char** found_pipes) {
             return NULL;
         } else {
             char* copy2 = (char*)malloc(sizeof(char*)*strlen(found_pipes[k])+1);
-            char* sauv_copy2 = copy2; // avoid losing pointer
+            //char* sauv_copy2 = copy2; // avoid losing pointer
             strcpy(copy2,found_pipes[k]); //strtok modifies entry
             char* sauv = strtok(copy2, "<>");
             res_redirect[i] = sauv;
-            i = i + 1;
             while(sauv != NULL) {
-                sauv = strtok(copy2, "<>");
                 res_redirect[i] = sauv;
+                sauv = strtok(NULL, "<>");
                 i = i + 1;
             }
-            free(sauv_copy2);
+            //free(sauv_copy2);
         }    
     }
     return res_redirect;
@@ -93,7 +92,7 @@ char** remove_space(char** found_redirect, int n) {
             res[j] = sauv;
             j = j + 1;
             while(sauv != NULL) {
-                sauv = strtok(copy3, "<>");
+                sauv = strtok(NULL, "<>");
                 res[j] = sauv;
                 j = j + 1;
             }

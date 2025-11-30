@@ -98,6 +98,7 @@ char** remove_space(char** found_redirect, int n) {
             }
             free(sauv_copy3);
     }
+    //res[j] = "\0";
     return res;
 }
 

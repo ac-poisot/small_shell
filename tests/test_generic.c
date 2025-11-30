@@ -88,13 +88,12 @@ void test_find_pipes() {
 }
 
 void test_find_redirect() {
-    char* s1 = "grep 'patate' | wc -l > bele.txt";
-    char* s2 = "clear";
-    char* s3 = "Documents/TN/reponses.txt < grep";
-
-    char** r1 = find_pipes(s1, strlen(s1));
-    char** r2 = find_pipes(s2, strlen(s2));
-    char** r3 = find_pipes(s3, strlen(s3));
+    char** r1 = (char**)malloc(sizeof(char*)*2);
+    r1[0] = "grep 'patate' "; r1[1] = " wc -l > bele.txt";
+    char** r2 = (char**)malloc(sizeof(char*)*2);
+    r2[0] = "clear"; r2[1] = NULL;
+    char** r3 = (char**)malloc(sizeof(char*)*2);
+    r3[0] = "Documents/TN/reponses.txt < grep"; r3[1] = NULL;
 
     char** r11 = find_redirect(r1);
     assert(strcmp(r11[0], "grep 'patate' ") == 0);
@@ -117,11 +116,49 @@ void test_find_redirect() {
     free(r33);
 }
 
+void test_remove_space() {
+    char** r1 = (char**)malloc(sizeof(char*)*6);
+    r1[0] = "grep 'patate' ";
+    r1[1] = " wc -l ";
+    r1[2] = " bele.txt";
+    r1[3] = NULL; r1[4] = NULL; r1[5] = NULL;
+
+    char** r2 = (char**)malloc(sizeof(char*)*6);
+    r2[0] = "clear";
+    r2[1] = NULL; r2[2] = NULL; r2[3] = NULL; r2[4] = NULL; r2[5] = NULL;
+
+    char** r3 = (char**)malloc(sizeof(char*)*6);
+    r3[0] = "Documents/TN/reponses.txt ";
+    r3[1] = " grep";
+    r3[2] = NULL; r3[3] = NULL; r3[4] = NULL; r3[5] = NULL;
+
+    char** r11 = find_redirect(r1);
+    assert(strcmp(r11[0],"grep") == 0);
+    assert(strcmp(r11[1], "'patate'") == 0);
+    assert(strcmp(r11[2], "wc") == 0);
+    assert(strcmp(r11[3], "-l") == 0);
+    assert(strcmp(r11[4], "bele.txt"));
+    char** r22 = find_redirect(r2);
+    assert(strcmp(r22[0], "clear") == 0);
+    char** r33 = find_redirect(r3);
+    assert(strcmp(r33[0], "Documents/TN/reponses.txt") == 0);
+    assert(strcmp(r33[1], "grep") == 0);
+
+
+    free(r1);
+    free(r2);
+    free(r3);
+    free(r11);
+    free(r22);
+    free(r33);
+}
+
 int main() {
-    //test_parse();
-    //test_call_fork_exec();
-    //test_count();
-    //test_find_pipes();
+    test_parse();
+    test_call_fork_exec();
+    test_count();
+    test_find_pipes();
+    test_find_redirect();
     test_find_redirect();
     printf("all tests executed with succes\n");
     return 0;

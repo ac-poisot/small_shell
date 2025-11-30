@@ -8,7 +8,7 @@
 
 # include "../commands/g_command.h"
 
-void test_parse() {
+void test_new_commands() {
     char** s1 = (char**)malloc(sizeof(char*)*10);
     char* word1 = "myps";
     s1[0] = "myps";
@@ -22,10 +22,10 @@ void test_parse() {
     s2[2] = "-h";
     s2[3] = NULL;
 
-    char** new1 = parse(word1,s1,1);
-    char** new2 = parse(word1,s1,2);
-    char** new3 = parse(word2,s2,1);
-    char** new4 = parse(word2,s2,3);
+    char** new1 = new_commands(word1,s1,1);
+    char** new2 = new_commands(word1,s1,2);
+    char** new3 = new_commands(word2,s2,1);
+    char** new4 = new_commands(word2,s2,3);
 
     assert(strcmp(new1[0],"ps")==0);
     assert(strcmp(new2[0],"ps")==0);
@@ -154,7 +154,7 @@ void test_remove_space() {
 }
 
 int main() {
-    test_parse();
+    test_new_commands();
     test_call_fork_exec();
     test_count();
     test_find_pipes();

@@ -1,15 +1,15 @@
 CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
 CC = gcc
 
-main: main.o
-	$(CC) -o main main.o
+main: main.o g_command.o
+	$(CC) -o main main.o g_command.o
 
 test: g_command.o test_generic.o
 	$(CC) -o test g_command.o test_generic.o
 
 
 # pour m'execution principale
-main.o: main.c
+main.o: main.c commands/g_command.h
 	$(CC) -c $(CFLAGS) main.c
 
 g_command.o : commands/g_command.c commands/g_command.h

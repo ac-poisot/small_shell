@@ -96,31 +96,14 @@ char** remove_space(char** found_redirect, int n) {
                 res[j] = sauv;
                 j = j + 1;
             }
-            free(sauv_copy3);
+            //free(sauv_copy3);
     }
-    //res[j] = "\0";
-    return res;
-}
-
-// fonction buffer
-char** buffering(char* input, int n) {
-    // put the entry in differents commandes due to | or > and <
-    // raise error if more than one | or > and < 
-    // don't care about "" and ''
-    // n is the length of the input
-
-    char** res_pipe = find_pipes(input, n);
-    char** res_redirect = find_redirect(res_pipe);
-    char** res = remove_space(res_redirect, n);
-
-    free(res_pipe);
-    free(res_redirect);
     return res;
 }
 
 
 // fonction de parse
-char** parse(char* word, char** sentence, int n) {
+char** new_commands(char* word, char** sentence, int n) {
     // word is the thing read, sentence is the command made to be push to execvp, n is the length of sentence
     // pas de switch car char*
     // revpir l'interet de word -> sentence[0]

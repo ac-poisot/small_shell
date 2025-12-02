@@ -139,14 +139,15 @@ char** new_commands(char* word, char** sentence, int n) {
 }
 
 // fonction appel fork exec
-void call_fork_exec(char** command) {
+pid_t call_fork_exec(char** command) {
     // assume commande contains no |, < or >, and in the form commande[0] = command name, command[n] is n-ieme parameter
-    if (fork() == 0) {
+    pid_t pid = fork();
+    if (pid == 0) {
         int code = execvp(command[0], command); //commande[0] debut commande qui se fait recup (pour aller recup chemin) puis commande avec arg
         if (code != 0) {
             perror("execvp");
         }
     } else {
-        wait(NULL);
+        return pid;
     }
 }

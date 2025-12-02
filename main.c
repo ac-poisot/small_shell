@@ -9,7 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/wait.h>
-#include <sys/types.h>
+#include <fcntl.h>
 
 # include "commands/g_command.h"
 
@@ -62,7 +62,7 @@ int main() {
                 // pas de redirect -> retirer les espaces
                 char** no_space = remove_space(found_redirect, n);
                 char** final = new_commands(no_space[0], no_space, n);
-                pid_t pid = call_fork_exec(final);
+                pid_comm_actuelle = call_fork_exec(final);
                 waitpid(pid_comm_actuelle, NULL, 0);
                 pid_comm_actuelle = -1;
                 free(final);

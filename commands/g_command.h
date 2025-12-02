@@ -5,4 +5,4 @@ char** find_pipes(char* input, int n);
 char** find_redirect(char** found_pipes);
 char** remove_space(char** found_redirect, int n);
 char** new_commands(char* word, char** sentence, int i);
-void call_fork_exec(char** command);
+pid_t call_fork_exec(char** command);

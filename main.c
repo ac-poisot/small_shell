@@ -25,6 +25,32 @@ void handler(int sig) {
         pid_comm_actuelle = -1;
         write(1, "\n", 1);
     }
+    else {
+        exit(0);
+    }
+}
+
+void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
+    // pas de pipe -> recherche de < ou >
+    char** found_redirect = find_redirect(found_pipes);
+    if (found_redirect == NULL) {
+    printf("This command is not valide\n");
+    } else if (found_redirect[1] != NULL) {
+        // TODO : faire la redirection puis continuer avec find_redirect et remove_space avant d'appeler new_commands puis call_fork_exec
+    } else {
+        // pas de redirect -> retirer les espaces
+        char** no_space = remove_space(found_redirect, n);
+        char** final = new_commands(no_space[0], no_space, n);
+        if (pipes != NULL) call_fork_exec_pipe(final, pipes, isfirst);
+        else pid_comm_actuelle = call_fork_exec(final);
+
+        waitpid(pid_comm_actuelle, NULL, 0);
+        pid_comm_actuelle = -1;
+    
+        free(final);
+        free(no_space);
+    }
+    free(found_redirect);
 }
 
 
@@ -52,24 +78,16 @@ int main() {
             printf("This command is not valide\n");
         } else if (found_pipes[1] != NULL) {
             // TODO : faire le pipe, puis continuer avec find_redirect et remove_space avant d'appeler new_commands puis call_fork_exec
-        } else {
-            // pas de pipe -> recherche de < ou >
-            char** found_redirect = find_redirect(found_pipes);
-            if (found_redirect == NULL) {
-            printf("This command is not valide\n");
-            } else if (found_redirect[1] != NULL) {
-                // TODO : faire la redirection puis continuer avec find_redirect et remove_space avant d'appeler new_commands puis call_fork_exec
-            } else {
-                // pas de redirect -> retirer les espaces
-                char** no_space = remove_space(found_redirect, n);
-                char** final = new_commands(no_space[0], no_space, n);
-                pid_comm_actuelle = call_fork_exec(final);
-                waitpid(pid_comm_actuelle, NULL, 0);
-                pid_comm_actuelle = -1;
-                free(final);
-                free(no_space);
+            int pipes[2];
+            if (pipe(pipes) == -1) {
+                perror("Pipe error !");
+                exit(1);
             }
-            free(found_redirect);
+            exec_com(found_pipes[0], n, pipes, true);
+            exec_com(found_pipes[1], n, pipes, false);
+
+        } else {
+            exec_com(found_pipes, n, NULL, 0);
         }
         free(found_pipes);
         

@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <string.h>
+#include <stdbool.h>
 
 #include "g_command.h"
 
@@ -144,6 +145,30 @@ pid_t call_fork_exec(char** command) {
     pid_t pid = fork();
     if (pid == 0) {
         int code = execvp(command[0], command); //commande[0] debut commande qui se fait recup (pour aller recup chemin) puis commande avec arg
+        if (code != 0) {
+            perror("execvp");
+        }
+    } else {
+        return pid;
+    }
+}
+
+/* Surcharge du call_fork_exec initial prenant comme argument le pipe sur lequel print
+ input = true si le but est de récupérer le contenu de la commande ie si la commande est à gauche du pipe
+*/
+pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        if (input) {
+            close(fd[0]);
+            dup2(fd[1], 1);
+            close(fd[1]);
+        } else {
+            close(fd[1]);
+            dup2(fd[0], 0);
+            close(fd[0]);
+        }
+        int code = execvp(command[0], command); 
         if (code != 0) {
             perror("execvp");
         }

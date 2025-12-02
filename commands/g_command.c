@@ -114,11 +114,11 @@ char** new_commands(char* word, char** sentence, int n) {
         new[i+1] = "-e";
         new[i+2] = "-o";
         new[i+3] = "pid,ppid,uid,vsz,rss,comm"; // ps -e -o pid,ppid,uid,vsz,rss && ps -e -o pid,ppid,uid,vsz,rss | awk '{vsz+=$4; rss+=$5} END {print vsz,rss}'
-        //new[i+4] = "&&";
-        //new[i+5] = "ps";
-        //new[i+6] = "-e";
-        //new[i+7] = "-o";
-        //new[i+8] = "pid,ppid,uid,vsz,rss,comm";
+        new[i+4] = "&&";
+        new[i+5] = "ps";
+        new[i+6] = "-e";
+        new[i+7] = "-o";
+        new[i+8] = "pid,ppid,uid,vsz,rss,comm";
         new[i+4] = "|";
         new[i+5] = "awk '{vsz+=$4; rss+=$5} END {print vsz,rss}'";
         i = 10;

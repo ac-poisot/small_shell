@@ -1,11 +1,11 @@
-CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
+CFLAGS = -std=c99 -Wall -Wextra -pedantic -g -fsanitize=address,undefined
 CC = gcc
 
 main: main.o g_command.o
-	$(CC) -o main main.o g_command.o
+	$(CC) $(CFLAGS) -o main main.o g_command.o
 
 test: g_command.o test_generic.o
-	$(CC) -o test g_command.o test_generic.o
+	$(CC) $(CFLAGS) -o test g_command.o test_generic.o
 
 
 # pour m'execution principale

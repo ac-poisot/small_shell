@@ -107,11 +107,21 @@ char** new_commands(char* word, char** sentence, int n) {
     // word is the thing read, sentence is the command made to be push to execvp, n is the length of sentence
     // pas de switch car char*
     // revpir l'interet de word -> sentence[0]
-    char** new = (char**)malloc(sizeof(char*)*n+2);
+    char** new = (char**)malloc(sizeof(char*)*n+20);
     int i = 0;
     if (strcmp(word, "myps")==0) {
-        new[i] = "ps"; //ps -e -o pid,ppid,uid,vsz,rss,comm
-        i = 0;
+        new[i] = "ps";
+        new[i+1] = "-e";
+        new[i+2] = "-o";
+        new[i+3] = "pid,ppid,uid,vsz,rss,comm"; // ps -e -o pid,ppid,uid,vsz,rss && ps -e -o pid,ppid,uid,vsz,rss | awk '{vsz+=$4; rss+=$5} END {print vsz,rss}'
+        //new[i+4] = "&&";
+        //new[i+5] = "ps";
+        //new[i+6] = "-e";
+        //new[i+7] = "-o";
+        //new[i+8] = "pid,ppid,uid,vsz,rss,comm";
+        new[i+4] = "|";
+        new[i+5] = "awk '{vsz+=$4; rss+=$5} END {print vsz,rss}'";
+        i = 10;
     } else if (strcmp(word, "mypstree")==0) {
         new[i] = "pstree";
         new[i+1] = "-p";
@@ -131,7 +141,7 @@ char** new_commands(char* word, char** sentence, int n) {
     } else {
         new[i] = sentence[i];
     }
-    for (int k=1;k<n; k=k+1) { // mettre un flag si "nos" commandes (pas poss fork-exec) (en new[n+i+1])
+    for (int k=1;k<n; k=k+1) {
         new[k+i] = sentence[k];
     }
     new[n+i] = NULL;

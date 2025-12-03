@@ -78,7 +78,7 @@ char** find_redirect(char** found_pipes) {
     return res_redirect;
 }
 
-char** remove_space(char** found_redirect, int n) {
+char** remove_space(char** found_redirect, int n, int* size) {
     // n = length of original input
     char** res = (char**)malloc(sizeof(char*)*n+1);
     for (int j=0; j<n+1; j=j+1) {
@@ -99,6 +99,8 @@ char** remove_space(char** found_redirect, int n) {
             }
             //free(sauv_copy3);
     }
+    // TODO: More accurate size 
+    *size = j;
     return res;
 }
 
@@ -172,6 +174,7 @@ pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
         if (code != 0) {
             perror("execvp");
         }
+        exit(0);
     } else {
         return pid;
     }

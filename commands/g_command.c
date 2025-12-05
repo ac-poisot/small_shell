@@ -47,24 +47,32 @@ char** find_pipes(char* input, int n) {
     return res_pipe;
 }
 
-char** find_redirect(char** found_pipes) {
+bool findIfSmaller(char* string) {
+    for (int i=0; string[i] != '\000'; i++) {
+        if (string[i] == '<') return true;
+    }
+    return false;
+}
+
+char** find_redirect(char* found_pipes, bool* smaller) {
     char** res_redirect = (char**)malloc(sizeof(char*)*2*3); // one < and > per cut of |
     for (int j=0; j<6; j=j+1) {
         res_redirect[j] = NULL;
     }
 
+    (*smaller) = findIfSmaller(found_pipes);
+
     // for each part of res_pipe, assert max one < and >
     int i=0; // global counter for res_redirect
-    for (int k=0; found_pipes[k]!=NULL && k<2; k=k+1){
-        int nb_l = count(found_pipes[k], '<');
-        int nb_r = count(found_pipes[k], '>');
+        int nb_l = count(found_pipes, '<');
+        int nb_r = count(found_pipes, '>');
         if (nb_l>1 || nb_r>1) {
             printf("error : to much redirections\n");
             return NULL;
         } else {
-            char* copy2 = (char*)malloc(sizeof(char*)*strlen(found_pipes[k])+1);
+            char* copy2 = (char*)malloc(sizeof(char*)*strlen(found_pipes)+1);
             //char* sauv_copy2 = copy2; // avoid losing pointer
-            strcpy(copy2,found_pipes[k]); //strtok modifies entry
+            strcpy(copy2,found_pipes); //strtok modifies entry
             char* sauv = strtok(copy2, "<>");
             res_redirect[i] = sauv;
             while(sauv != NULL) {
@@ -74,7 +82,6 @@ char** find_redirect(char** found_pipes) {
             }
             //free(sauv_copy2);
         }    
-    }
     return res_redirect;
 }
 
@@ -93,7 +100,7 @@ char** remove_space(char** found_redirect, int n, int* size) {
             res[j] = sauv;
             j = j + 1;
             while(sauv != NULL) {
-                sauv = strtok(NULL, "<>");
+                sauv = strtok(NULL, " ");
                 res[j] = sauv;
                 j = j + 1;
             }
@@ -157,7 +164,7 @@ pid_t call_fork_exec(char** command) {
 
 /* Surcharge du call_fork_exec initial prenant comme argument le pipe sur lequel print
  input = true si le but est de récupérer le contenu de la commande ie si la commande est à gauche du pipe
-*/
+*/ 
 pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
     pid_t pid = fork();
     if (pid == 0) {
@@ -178,4 +185,27 @@ pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
     } else {
         return pid;
     }
+}
+
+// Surcharge du call_fork_exec initial pour les redirections
+// smaller = true si la redirection traitée est <
+pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
+    pid_t pid = fork();
+    if (pid == 0) {
+        int i = smaller ? 0 : 1;
+        if (dup2(fd, i)<0){
+            perror("dup2");
+            close(fd);
+            exit(2);
+            }
+        close(fd);
+        int code = execvp(command[0], command);
+        if (code != 0){
+            perror("execvp");
+        }
+        exit(0);
+    } else {
+        return pid;
+    }
+    
 }

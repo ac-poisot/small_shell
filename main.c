@@ -54,18 +54,33 @@ char*** split_words(char** words, int n) {
 
 void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
     // pas de pipe -> recherche de < ou >
-    char** found_redirect = find_redirect(found_pipes);
+    /*char** found_redirect = find_redirect(found_pipes);
     if (found_redirect == NULL) {
     printf("This command is not valide\n");
     //} else if (found_redirect[1] != NULL) {
         // TODO : faire la redirection puis continuer avec find_redirect et remove_space avant d'appeler new_commands puis call_fork_exec
-    } else {
+    } else {*/
         // pas de redirect -> retirer les espaces
         int size=0;
-        char** no_space = remove_space(found_redirect, n, &size);
-        char*** separated = split_words(no_space, size);
         int i = isfirst ? 0 : 1;
+        bool smaller = false;
+        char** found_redirect = find_redirect(found_pipes[i], &smaller);
+
+        // Recherche des < >  
+        if (found_redirect == NULL) {
+        printf("This command is not valide\n");
+        } else if (found_redirect[1] != NULL) {
+            char** no_space = remove_space(found_redirect, n, &size);
+            char*** separated = split_words(no_space, size);
+            // TODO: Revérifier les flags en fonction de la direction 
+            int fd = open(separated[1], O_RDWR);
+            char** final = new_commands(separated[1][0], separated[1], n);
+            
+        } 
+        char** no_space = remove_space(found_pipes, n, &size);
+        char*** separated = split_words(no_space, size);
         char** final = new_commands(separated[i][0], separated[i], n);
+
         if (pipes != NULL) pid_comm_actuelle = call_fork_exec_pipe(final, pipes, isfirst);
         else pid_comm_actuelle = call_fork_exec(final);
         waitpid(pid_comm_actuelle, NULL, 0);
@@ -75,7 +90,7 @@ void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
         free(separated);
         
 
-    }
+    /*}*/
     free(found_redirect);
 }
 

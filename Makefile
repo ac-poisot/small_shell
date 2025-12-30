@@ -1,22 +1,30 @@
 CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
 CC = gcc
 
-main: main.o g_command.o
-	$(CC) -o main main.o g_command.o
+OBJS = main.o commands/g_command.o commands/myinfo.o
 
-test: g_command.o test_generic.o
-	$(CC) -o test g_command.o test_generic.o
+# Règle pour générer l’exécutable principal 'main'
+main: $(OBJS)
+	$(CC) -o main $(OBJS)
 
+# Règle pour générer l’exécutable de tests
+test: commands/g_command.o tests/test_generic.o
+	$(CC) -o test commands/g_command.o tests/test_generic.o
 
-# pour m'execution principale
-main.o: main.c commands/g_command.h
+# Compilation de main.c en main.o
+main.o: main.c commands/g_command.h commands/myinfo.h
 	$(CC) -c $(CFLAGS) main.c
 
-g_command.o : commands/g_command.c commands/g_command.h
+# Compilation de g_command.c en g_command.o
+commands/g_command.o: commands/g_command.c commands/g_command.h commands/myinfo.h
 	$(CC) -c $(CFLAGS) commands/g_command.c
 
-# pour les tests
-test_generic.o: tests/test_generic.c commands/g_command.h
+# Compilation de myinfo.c en myinfo.o
+commands/myinfo.o: commands/myinfo.c commands/myinfo.h
+	$(CC) -c $(CFLAGS) -o commands/myinfo.o commands/myinfo.c
+
+# Compilation de test_generic.c en test_generic.o
+tests/test_generic.o: tests/test_generic.c commands/g_command.h
 	$(CC) -c $(CFLAGS) tests/test_generic.c
 
 clean:

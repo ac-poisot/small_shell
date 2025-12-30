@@ -80,11 +80,6 @@ void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
         char** no_space = remove_space(found_pipes, n, &size);
         char*** separated = split_words(no_space, size);
         
-        if (strcmp(separated[i][0], "myinfo") == 0) {
-            myinfo();   // Appel direct de la fonction myinfo
-            return;     // on ne fait pas fork/exec ici
-        }
-
         char** final = new_commands(separated[i][0], separated[i], n);
 
         if (pipes != NULL)

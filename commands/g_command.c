@@ -6,6 +6,7 @@
 #include <stdbool.h>
 
 #include "g_command.h"
+#include "myinfo.h"
 
 // une fonction qui creer un buffer pour identifier les parties (entre |, < et >)
 // une fonction qui reconnait les tokens et creer une phrase 
@@ -140,11 +141,10 @@ char** new_commands(char* word, char** sentence, int n) {
         i = 1;
     } else if (strcmp(word, "myinfo") == 0) {
         myinfo();
-        return NULL; 
+        return NULL;  // pour dire que c'est traité, pas besoin de fork/exec
     } else {
-        new[i] = sentence[i]; 
+        new[i] = sentence[i];
     }
-
     for (int k=1;k<n; k=k+1) { // mettre un flag si "nos" commandes (pas poss fork-exec) (en new[n+i+1])
         new[k+i] = sentence[k];
     }
@@ -212,8 +212,4 @@ pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
         return pid;
     }
     
-}
-
-void myinfo(void) {
-    printf("myinfo command executed\n");
 }

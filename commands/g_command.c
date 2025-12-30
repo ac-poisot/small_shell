@@ -138,9 +138,13 @@ char** new_commands(char* word, char** sentence, int n) {
         new[i] = "grep";
         new[i+1] = ".elf"; // aucune idee
         i = 1;
+    } else if (strcmp(word, "myinfo") == 0) {
+        myinfo();
+        return NULL; 
     } else {
-        new[i] = sentence[i];
+        new[i] = sentence[i]; 
     }
+
     for (int k=1;k<n; k=k+1) { // mettre un flag si "nos" commandes (pas poss fork-exec) (en new[n+i+1])
         new[k+i] = sentence[k];
     }
@@ -208,4 +212,8 @@ pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
         return pid;
     }
     
+}
+
+void myinfo(void) {
+    printf("myinfo command executed\n");
 }

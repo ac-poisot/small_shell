@@ -17,11 +17,12 @@ void handler(int sig) {
     (void)sig; 
     if (pid_comm_actuelle > 0) {
         kill(pid_comm_actuelle, SIGINT);
-        waitpid(pid_comm_actuelle, NULL, WNOHANG);
+        // On ne met pas waitpid ici car le main s'en occupe déjà
         pid_comm_actuelle = -1;
         write(1, "\n", 1);
     } else {
-        exit(0);
+        // Au lieu de exit(0), on réaffiche juste un saut de ligne
+        write(1, "\n$> ", 4); 
     }
 }
 
@@ -98,6 +99,7 @@ int main() {
     struct sigaction nvt;
     memset(&nvt, 0, sizeof(nvt));
     nvt.sa_handler = handler;
+    // On retire SA_RESTART pour que fgets soit bien interrompu par le signal
     sigaction(SIGINT, &nvt, NULL);
 
     char input[1000];
@@ -105,7 +107,18 @@ int main() {
         printf("$> ");
         fflush(stdout);
 
-        if (!fgets(input, 1000, stdin)) break;
+        // Gestion différenciée de Ctrl+C et Ctrl+D
+        if (!fgets(input, 1000, stdin)) {
+            if (errno == EINTR) {
+                // C'était un Ctrl+C, on réinitialise errno et on reboucle
+                errno = 0;
+                printf("\n"); // Pour passer à la ligne après le ^C
+                continue; 
+            }
+            // Sinon c'est Ctrl+D, on quitte
+            printf("exit\n");
+            break;
+        }
 
         input[strcspn(input, "\n")] = 0;
         int n = strlen(input);

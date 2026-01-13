@@ -10,44 +10,40 @@
 #include "myinfo.h"
 #include "myenv.h"
 
-// une fonction qui creer un buffer pour identifier les parties (entre |, < et >)
-// une fonction qui reconnait les tokens et creer une phrase 
-// une fonction qui appelle fork-exec
-
 // fonction count
 int count(char* s, char c) {
-    // count the occurences of c in s
     int k = 0;
-    for(int i=0; s[i]!='\0'; i=i+1){
-        if (s[i]==c) {
-            k = k + 1;
-        }
+    for(int i=0; s[i]!='\0'; i++){
+        if (s[i]==c) k++;
     }
     return k;
 }
 
 char** find_pipes(char* input, int n) {
-    char** res_pipe = (char**)malloc(sizeof(char*)*2); // at more one |
-    // ALWAYS init anything allocated with malloc
+    (void)n;
+    char** res_pipe = (char**)malloc(sizeof(char*)*2);
     res_pipe[0] = NULL;
     res_pipe[1] = NULL;
-    // assert max one |
+    
     int nb_pipes = count(input, '|');
-    if (nb_pipes>1) {
+    if (nb_pipes > 1) {
         printf("error : to much pipes\n");
+        free(res_pipe); // Toujours libérer le contenant
         return NULL;
-    } else if (nb_pipes==1) {
-        char* copy = (char*)malloc(sizeof(char)*n+1);
-        strcpy(copy,input); //strtok modifies entry
-        res_pipe[0] = strtok(copy,"|");
-        res_pipe[1] = strtok(NULL,"|");
+    } else if (nb_pipes == 1) {
+        char* copy = strdup(input);
+        res_pipe[0] = strtok(copy, "|");
+        res_pipe[1] = strtok(NULL, "|");
+        // res_pipe[0] pointe au début de 'copy', donc free(res_pipe[0]) libérera bien 'copy'.
     } else {
-        res_pipe[0] = input;
+        // MODIF : Même s'il n'y a pas de pipe, on strdup pour que le free() du main ne crash pas sur une string statique
+        res_pipe[0] = strdup(input);
     }
     return res_pipe;
 }
 
 bool findIfSmaller(char* string) {
+    if (string == NULL) return false; // SÉCURITÉ CRASH ASAN
     for (int i=0; string[i] != '\0'; i++) {
         if (string[i] == '<') return true;
     }
@@ -55,64 +51,64 @@ bool findIfSmaller(char* string) {
 }
 
 char** find_redirect(char* found_pipes, bool* smaller) {
-    char** res_redirect = (char**)malloc(sizeof(char*)*6); // one < and > per cut of |
-    for (int j=0; j<6; j=j+1) {
-        res_redirect[j] = NULL;
-    }
+    if (found_pipes == NULL) return NULL;
+
+    char** res_redirect = (char**)malloc(sizeof(char*)*6);
+    for (int j=0; j<6; j++) res_redirect[j] = NULL;
 
     (*smaller) = findIfSmaller(found_pipes);
 
-    int i=0; // global counter for res_redirect
+    int i=0;
     int nb_l = count(found_pipes, '<');
     int nb_r = count(found_pipes, '>');
-    if (nb_l>1 || nb_r>1) {
+    
+    if (nb_l > 1 || nb_r > 1) {
         printf("error : to much redirections\n");
+        free(res_redirect); // Ne pas oublier de libérer le tableau si on sort en erreur
         return NULL;
     } else {
-        char* copy2 = (char*)malloc(strlen(found_pipes)+1);
-        strcpy(copy2,found_pipes); //strtok modifies entry
+        char* copy2 = strdup(found_pipes);
         char* sauv = strtok(copy2, "<>");
         while(sauv != NULL && i < 5) {
-            res_redirect[i] = sauv;
+            // MODIF : On duplique le fragment pour qu'il soit libérable individuellement
+            res_redirect[i] = strdup(sauv); 
             sauv = strtok(NULL, "<>");
-            i = i + 1;
+            i++;
         }
+        free(copy2); // Maintenant qu'on a strdup les morceaux, on peut libérer la copie de travail
     }    
     return res_redirect;
 }
 
 char** remove_space(char** found_redirect, int n, int* size) {
-    // n = length of original input
-    // MODIF : n + 2 pour éviter le heap-buffer-overflow détecté par ASAN
+    // Allocation large pour le tableau de pointeurs
     char** res = (char**)malloc(sizeof(char*) * (n + 2));
     int j = 0;
 
     for (int k = 0; found_redirect[k] != NULL; k++) {
-        // strdup est nécessaire pour que chaque mot ait sa propre mémoire
         char* work_copy = strdup(found_redirect[k]); 
-        
-        // MODIF : Utilisation de " \t\n\r" pour supprimer TOUS les types d'espaces
-        // C'est ce qui règle le bug "execvp: No such file or directory"
-        char* token = strtok(work_copy, " \t\n\r\xC2\xA0"); // supprime les espaces indésirables en plus
+        char* token = strtok(work_copy, " \t\n\r\xC2\xA0"); 
         
         while (token != NULL) {
             if (strlen(token) > 0) {
-                res[j] = strdup(token); 
+                res[j] = strdup(token); // CHAQUE mot est alloué individuellement
                 j++;
             }
-            token = strtok(NULL, " \t\n\r\xC2\xA0");;
+            token = strtok(NULL, " \t\n\r\xC2\xA0");
         }
         free(work_copy); 
     }
     
-    res[j] = NULL; // Un seul NULL à la toute fin
+    res[j] = NULL;
     *size = j;
     return res;
 }
 
-//fonction de parse
+// fonction de parse
 char** new_commands(char* word, char** sentence, int n) {
-    // commandes internes
+    if (word == NULL || strlen(word) == 0) return NULL;
+
+    // Commandes internes
     if (strcmp(word, "myinfo") == 0) {
         myinfo();
         return NULL;
@@ -125,31 +121,24 @@ char** new_commands(char* word, char** sentence, int n) {
         return NULL; 
     }
 
-    // On prend un peu plus large pour les alias)
     char** new = (char**)malloc(sizeof(char*)*(n+10));
     int i = 0;
 
     if (strcmp(word, "myps")==0) {
-        new[0] = "ps";
-        new[1] = "-e";
-        new[2] = "-o";
-        new[3] = "pid,ppid,uid,vsz,rss,comm";
-        i = 4; // On a ajouté 4 arguments, le reste de sentence viendra après
+        new[0] = strdup("ps"); new[1] = strdup("-e"); // strdup ici aussi !
+        new[2] = strdup("-o"); new[3] = strdup("pid,ppid,uid,vsz,rss,comm");
+        i = 4;
     } else if (strcmp(word, "mypstree")==0) {
-        new[0] = "pstree";
-        new[1] = "-p";
+        new[0] = strdup("pstree"); new[1] = strdup("-p");
         i = 2;
     } else if (strcmp(word, "mynetstat")==0) {
-        new[0] = "netstat";
-        new[1] = "-tunap";
+        new[0] = strdup("netstat"); new[1] = strdup("-tunap");
         i = 2;
     } else if (strcmp(word, "myarp")==0) {
-        new[0] = "arp";
-        new[1] = "-n";
+        new[0] = strdup("arp"); new[1] = strdup("-n");
         i = 2;
     } else if (strcmp(word, "myexe")==0) {
-        new[0] = "grep";
-        new[1] = ".elf";
+        new[0] = strdup("grep"); new[1] = strdup(".elf");
         i = 2;
     } else {
         // Commande classique
@@ -160,7 +149,7 @@ char** new_commands(char* word, char** sentence, int n) {
         return new;
     }
 
-    // Ajout des arguments originaux après l'alias  
+    // Arguments originaux après alias
     for (int k = 1; k < n; k++) {
         new[i] = sentence[k];
         i++;
@@ -169,17 +158,14 @@ char** new_commands(char* word, char** sentence, int n) {
     return new;
 }
 
-// fonction appel fork exec
+// --- Fonctions d'exécution avec Fork/Exec ---
+
 pid_t call_fork_exec(char** command) {
     pid_t pid = fork();
-    if (pid == -1) {
-        perror("fork");
-        return -1;
-    }
     if (pid == 0) {
         execvp(command[0], command);
         perror("execvp");
-        exit(1); // Important pour ne pas dupliquer le shell en cas d'erreur
+        exit(1);
     } 
     return pid;
 }
@@ -189,15 +175,15 @@ pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
     if (pid == 0) {
         if (input) {
             close(fd[0]);
-            dup2(fd[1], 1);
+            dup2(fd[1], STDOUT_FILENO);
             close(fd[1]);
         } else {
             close(fd[1]);
-            dup2(fd[0], 0);
+            dup2(fd[0], STDIN_FILENO);
             close(fd[0]);
         }
         execvp(command[0], command); 
-        perror("execvp");
+        perror("execvp pipe");
         exit(1);
     } 
     return pid;
@@ -206,54 +192,40 @@ pid_t call_fork_exec_pipe(char** command, int fd[2], bool input) {
 pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
     pid_t pid = fork();
     if (pid == 0) {
-        int i = smaller ? 0 : 1;
-        if (dup2(fd, i)<0){
+        int stream = smaller ? STDIN_FILENO : STDOUT_FILENO;
+        if (dup2(fd, stream) < 0){
             perror("dup2");
-            close(fd);
             exit(2);
         }
         close(fd);
-        int code = execvp(command[0], command);
-        if (code != 0){
-            perror("execvp");
-        }
-        
-        exit(0);
-    } else {
-        return pid;
+        execvp(command[0], command);
+        perror("execvp redirect");
+        exit(1);
     }
-    
+    return pid;
 }
 
 pid_t call_fork_exec_pipe_redirect(char** command, int pipe_fd[2], bool input, int redirect_fd, bool smaller) {
     pid_t pid = fork();
     if (pid == 0) {
-        // Setup pipe
+        // 1. Pipe
         if (input) {
             close(pipe_fd[0]);
-            dup2(pipe_fd[1], 1);
+            dup2(pipe_fd[1], STDOUT_FILENO);
             close(pipe_fd[1]);
         } else {
             close(pipe_fd[1]);
-            dup2(pipe_fd[0], 0);
+            dup2(pipe_fd[0], STDIN_FILENO);
             close(pipe_fd[0]);
         }
-        // Setup redirection
-        int i = smaller ? 0 : 1;
-        if (dup2(redirect_fd, i) < 0) {
-            perror("dup2");
-            close(redirect_fd);
-            exit(2);
-        }
+        // 2. Redirection (écrase le pipe sur le même flux si nécessaire)
+        int stream = smaller ? STDIN_FILENO : STDOUT_FILENO;
+        dup2(redirect_fd, stream);
         close(redirect_fd);
         
-        int code = execvp(command[0], command);
-        if (code != 0) {
-            perror("execvp");
-        }
-        
-        exit(0);
-    } else {
-        return pid;
+        execvp(command[0], command);
+        perror("execvp pipe_redirect");
+        exit(1);
     }
+    return pid;
 }

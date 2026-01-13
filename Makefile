@@ -2,7 +2,7 @@ CFLAGS = -std=c99 -Wall -Wextra -pedantic -g -fsanitize=address,undefined
 CC = gcc
 
 # Liste complète des objets pour ne rien oublier
-OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o
+OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o commands/mymaps.o
 
 # Règle pour générer l’exécutable principal 'main'
 main: $(OBJS)
@@ -24,6 +24,9 @@ commands/myinfo.o: commands/myinfo.c commands/myinfo.h
 
 commands/myenv.o: commands/myenv.c commands/myenv.h
 	$(CC) -c $(CFLAGS) -o commands/myenv.o commands/myenv.c
+
+commands/mymaps.o: commands/mymaps.c commands/mymaps.h
+	$(CC) $(CFLAGS) -c commands/mymaps.c -o commands/mymaps.o
 
 tests/test_generic.o: tests/test_generic.c commands/g_command.h
 	$(CC) -c $(CFLAGS) tests/test_generic.c

@@ -9,6 +9,7 @@
 #include "g_command.h"
 #include "myinfo.h"
 #include "myenv.h"
+#include "mymaps.h"
 
 // fonction count
 int count(char* s, char c) {
@@ -119,6 +120,15 @@ char** new_commands(char* word, char** sentence, int n) {
             printf("Usage: myenv -p <PID>\n");
         }
         return NULL; 
+    } else if (strcmp(word, "mymaps") == 0) {
+        if (sentence[1] && strcmp(sentence[1], "-p") == 0 && sentence[2]) {
+            // On appelle une fonction mymaps que l'on va créer
+            mymaps(sentence[2]); 
+            return NULL; // C'est une commande interne
+        } else {
+            printf("Usage: mymaps -p <PID>\n");
+            return NULL;
+        }
     }
 
     char** new = (char**)malloc(sizeof(char*)*(n+10));
@@ -158,7 +168,7 @@ char** new_commands(char* word, char** sentence, int n) {
     return new;
 }
 
-// --- Fonctions d'exécution avec Fork/Exec ---
+// Fonctions d'exécution avec Fork/Exec
 
 pid_t call_fork_exec(char** command) {
     pid_t pid = fork();

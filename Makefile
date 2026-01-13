@@ -1,7 +1,7 @@
 CFLAGS = -std=c99 -Wall -Wextra -pedantic -g
 CC = gcc
 
-OBJS = main.o commands/g_command.o commands/myinfo.o
+OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o
 
 # Règle pour générer l’exécutable principal 'main'
 main: $(OBJS)
@@ -15,13 +15,16 @@ test: commands/g_command.o tests/test_generic.o
 main.o: main.c commands/g_command.h commands/myinfo.h
 	$(CC) -c $(CFLAGS) main.c
 
-# Compilation de g_command.c en g_command.o
+# Compilation de g_command.o DANS le dossier commands/
 commands/g_command.o: commands/g_command.c commands/g_command.h commands/myinfo.h
-	$(CC) -c $(CFLAGS) commands/g_command.c
+	$(CC) -c $(CFLAGS) -o commands/g_command.o commands/g_command.c
 
 # Compilation de myinfo.c en myinfo.o
 commands/myinfo.o: commands/myinfo.c commands/myinfo.h
 	$(CC) -c $(CFLAGS) -o commands/myinfo.o commands/myinfo.c
+
+commands/myenv.o: commands/myenv.c commands/myenv.h
+	$(CC) -c $(CFLAGS) -o commands/myenv.o commands/myenv.c
 
 # Compilation de test_generic.c en test_generic.o
 tests/test_generic.o: tests/test_generic.c commands/g_command.h

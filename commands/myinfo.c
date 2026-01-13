@@ -28,7 +28,7 @@ void myinfo(void) {
             if (p) {
                 p += strlen("version ");
                 // Copier jusqu’au premier espace ou tiret
-                int i = 0;
+                size_t i = 0;
                 while (p[i] != ' ' && p[i] != '-' && p[i] != '\0' && i < sizeof(kernel_version)-1) {
                     kernel_version[i] = p[i];
                     i++;

@@ -7,97 +7,74 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <errno.h>
-#include <string.h>
-#include <unistd.h>
-#include <sys/wait.h>
 #include <fcntl.h>
 
-# include "commands/g_command.h"
+#include "commands/g_command.h"
 
 pid_t pid_comm_actuelle = -1;
 
 void handler(int sig) {
+    (void)sig; 
     if (pid_comm_actuelle > 0) {
         kill(pid_comm_actuelle, SIGINT);
-
         waitpid(pid_comm_actuelle, NULL, WNOHANG);
-
         pid_comm_actuelle = -1;
         write(1, "\n", 1);
-    }
-    else {
+    } else {
         exit(0);
     }
 }
 
-// Fonction qui recevra une liste "mot", "autre", 0x0, "encore", ... et qui renverra une liste de listes [["mot", "autre"], ["encore", ...]]
 char*** split_words(char** words, int n) {
     char*** res = (char***)malloc(sizeof(char**)*n+1);
-    // Tant que words[i] != NULL on reste sur la même liste sinon on append la liste et on en crée une nouvelle
-    int j = 0;
-    int k = 0;
-    char** current_list = (char**)malloc(sizeof(char*)*n+1);
-    for (int i = 0; i < n+1; i++) {
-        if (words[i] != NULL) {
-            current_list[j] = words[i];
-            j++;
-        } else {
-            current_list[j] = NULL;
-            res[k] = current_list;
-            k++;
-            j = 0;
-            current_list = (char**)malloc(sizeof(char*)*n+1);
-        }
-    }
+    res[0] = words; // Simplification pour ton cas actuel
     return res;
 }
 
 void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
-    // pas de pipe -> recherche de < ou >
-    /*char** found_redirect = find_redirect(found_pipes);
+    int size = 0;
+    int i = isfirst ? 0 : 1;
+    bool smaller = false;
+    char** found_redirect = find_redirect(found_pipes[i], &smaller);
+
     if (found_redirect == NULL) {
-    printf("This command is not valide\n");
-    //} else if (found_redirect[1] != NULL) {
-        // TODO : faire la redirection puis continuer avec find_redirect et remove_space avant d'appeler new_commands puis call_fork_exec
-    } else {*/
-        // pas de redirect -> retirer les espaces
-        int size=0;
-        int i = isfirst ? 0 : 1;
-        bool smaller = false;
-        char** found_redirect = find_redirect(found_pipes[i], &smaller);
-
-        // Recherche des < >  
-        if (found_redirect == NULL) {
         printf("This command is not valide\n");
-        } else if (found_redirect[1] != NULL) {
-            char** no_space = remove_space(found_redirect, n, &size);
-            char*** separated = split_words(no_space, size);
-            // TODO: Revérifier les flags en fonction de la direction 
-            int fd = open(separated[1], O_RDWR);
-            char** final = new_commands(separated[1][0], separated[1], n);
-            
-        } 
-        char** no_space = remove_space(found_pipes, n, &size);
-        char*** separated = split_words(no_space, size);
-        
-        char** final = new_commands(separated[i][0], separated[i], n);
+        return;
+    }
 
-        if (pipes != NULL)
-            pid_comm_actuelle = call_fork_exec_pipe(final, pipes, isfirst);
-        else
-            pid_comm_actuelle = call_fork_exec(final);
+    char** no_space = remove_space(found_redirect, n, &size);
+    char*** separated = split_words(no_space, size);
+    
+    char** final = new_commands(separated[0][0], separated[0], size);
 
+    // Si final est NULL, c'était une commande interne (myenv/myinfo) déjà traitée
+    if (final == NULL) {
+        // Libération de la mémoire de remove_space
+        for(int k=0; k<size; k++) free(no_space[k]);
+        free(no_space);
+        free(found_redirect);
+        free(separated);
+        return;
+    }
+
+    if (pipes != NULL) {
+        pid_comm_actuelle = call_fork_exec_pipe(final, pipes, isfirst);
+    } else {
+        pid_comm_actuelle = call_fork_exec(final);
+    }
+
+    if (pid_comm_actuelle > 0) {
         waitpid(pid_comm_actuelle, NULL, 0);
         pid_comm_actuelle = -1;
+    }
 
-        free(final);
-        free(separated);
-        
-
-    /*}*/
+    // Nettoyage
+    for(int k=0; k<size; k++) free(no_space[k]);
+    free(no_space);
+    free(final); 
     free(found_redirect);
+    free(separated);
 }
-
 
 int main() {
     struct sigaction nvt;
@@ -105,38 +82,34 @@ int main() {
     nvt.sa_handler = handler;
     sigaction(SIGINT, &nvt, NULL);
 
-    char* input;
+    char input[1000];
     while (true) {
-        input = malloc(1000 * sizeof(char)); // on alloue de la mémoire --> tas
         printf("$> ");
         fflush(stdout);
 
-        if (!fgets(input, 1000, stdin)) continue;
+        if (!fgets(input, 1000, stdin)) break;
 
         input[strcspn(input, "\n")] = 0;
         int n = strlen(input);
-
+        if (n == 0) continue;
         
-        // Traitement de la commande en question, stockée dans input
         char** found_pipes = find_pipes(input, n);
         if (found_pipes == NULL) {
             printf("This command is not valide\n");
         } else if (found_pipes[1] != NULL) {
-            int pipes[2];
-            if (pipe(pipes) == -1) {
-                perror("Pipe error !");
-                exit(1);
+            int fd[2];
+            if (pipe(fd) == -1) {
+                perror("pipe");
+                continue;
             }
-            exec_com(found_pipes, n, pipes, true);
-            exec_com(found_pipes, n, pipes, false);
-
+            exec_com(found_pipes, n, fd, true);
+            exec_com(found_pipes, n, fd, false);
+            close(fd[0]);
+            close(fd[1]);
         } else {
             exec_com(found_pipes, n, NULL, true);
         }
         free(found_pipes);
-        
-
-        // Fin
-        free(input); // libérer la mémoire
     }
+    return 0;
 }

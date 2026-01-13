@@ -9,4 +9,5 @@ pid_t call_fork_exec(char** command);
 pid_t call_fork_exec_pipe(char** command, int fd[2], bool input);
 pid_t call_fork_exec_redirect(char** command, int fd, bool smaller);
 
+void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst);
 

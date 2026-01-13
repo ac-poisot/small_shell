@@ -52,7 +52,7 @@ char*** split_words(char** words, int n) {
     return res;
 }
 
-void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
+pid_t exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
     // pas de pipe -> recherche de < ou >
     /*char** found_redirect = find_redirect(found_pipes);
     if (found_redirect == NULL) {
@@ -65,33 +65,51 @@ void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
         int i = isfirst ? 0 : 1;
         bool smaller = false;
         char** found_redirect = find_redirect(found_pipes[i], &smaller);
-
+        char** final;
+        char*** separated;
+        pid_t pid = -1;
         // Recherche des < >  
         if (found_redirect == NULL) {
         printf("This command is not valide\n");
         } else if (found_redirect[1] != NULL) {
             char** no_space = remove_space(found_redirect, n, &size);
-            char*** separated = split_words(no_space, size);
+            separated = split_words(no_space, size);
             // TODO: Revérifier les flags en fonction de la direction 
-            int fd = open(separated[1], O_RDWR);
-            char** final = new_commands(separated[1][0], separated[1], n);
-            
-        } 
-        char** no_space = remove_space(found_pipes, n, &size);
-        char*** separated = split_words(no_space, size);
-        char** final = new_commands(separated[i][0], separated[i], n);
-
-        if (pipes != NULL) pid_comm_actuelle = call_fork_exec_pipe(final, pipes, isfirst);
-        else pid_comm_actuelle = call_fork_exec(final);
-        waitpid(pid_comm_actuelle, NULL, 0);
-        pid_comm_actuelle = -1;
-
-        free(final);
-        free(separated);
-        
+            // Pour >, on ouvre en écriture seule avec troncature; pour <, en lecture seule
+            int flags = smaller ? O_RDONLY : (O_WRONLY | O_CREAT | O_TRUNC);
+            int fd = open(separated[1][0], flags, 0644);
+            if (fd < 0) {
+                perror("open");
+                free(found_redirect);
+                return -1;
+            }
+            final = new_commands(separated[0][0], separated[0], n);
+            if (pipes != NULL) {
+                pid = call_fork_exec_pipe_redirect(final, pipes, isfirst, fd, smaller);
+            } else {
+                pid = call_fork_exec_redirect(final, fd, smaller);
+            }
+            close(fd);
+            free(final);
+            free(separated);
+        }  else {
+            char** no_space = remove_space(found_pipes, n, &size);
+            separated = split_words(no_space, size);
+            final = new_commands(separated[i][0], separated[i], n);
+            if (pipes != NULL) {
+                pid = call_fork_exec_pipe(final, pipes, isfirst);
+            } else {
+                pid = call_fork_exec(final);
+                waitpid(pid, NULL, 0);
+                pid = -1;
+            }
+            free(final);
+            free(separated);
+        }
 
     /*}*/
     free(found_redirect);
+    return pid;
 }
 
 
@@ -123,8 +141,17 @@ int main() {
                 perror("Pipe error !");
                 exit(1);
             }
-            exec_com(found_pipes, n, pipes, true);
-            exec_com(found_pipes, n, pipes, false);
+            // Lance les deux commandes sans fermer les pipes entre les deux
+            pid_t pid1 = exec_com(found_pipes, n, pipes, true);
+            pid_t pid2 = exec_com(found_pipes, n, pipes, false);
+            
+            // Fermer les pipes dans le parent après avoir lancé les deux enfants
+            close(pipes[0]);
+            close(pipes[1]);
+            
+            // Attendre les deux processus
+            waitpid(pid1, NULL, 0);
+            waitpid(pid2, NULL, 0);
 
         } else {
             exec_com(found_pipes, n, NULL, true);

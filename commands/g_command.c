@@ -203,9 +203,43 @@ pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
         if (code != 0){
             perror("execvp");
         }
+        
         exit(0);
     } else {
         return pid;
     }
     
+}
+
+pid_t call_fork_exec_pipe_redirect(char** command, int pipe_fd[2], bool input, int redirect_fd, bool smaller) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        // Setup pipe
+        if (input) {
+            close(pipe_fd[0]);
+            dup2(pipe_fd[1], 1);
+            close(pipe_fd[1]);
+        } else {
+            close(pipe_fd[1]);
+            dup2(pipe_fd[0], 0);
+            close(pipe_fd[0]);
+        }
+        // Setup redirection
+        int i = smaller ? 0 : 1;
+        if (dup2(redirect_fd, i) < 0) {
+            perror("dup2");
+            close(redirect_fd);
+            exit(2);
+        }
+        close(redirect_fd);
+        
+        int code = execvp(command[0], command);
+        if (code != 0) {
+            perror("execvp");
+        }
+        
+        exit(0);
+    } else {
+        return pid;
+    }
 }

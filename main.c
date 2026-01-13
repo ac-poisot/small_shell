@@ -26,68 +26,43 @@ void handler(int sig) {
 }
 
 char*** split_words(char** words, int n) {
+    // MODIF : (void)n pour supprimer le warning unused parameter
     (void)n;
     char*** res = (char***)malloc(sizeof(char**)*2);
-    res[0] = words;
+    res[0] = words; 
     res[1] = NULL;
     return res;
 }
 
-void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
+// MODIF : Nouvelle fonction pour lancer une partie de commande sans bloquer (nécessaire pour les pipes)
+pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
     int size = 0;
-    int i = isfirst ? 0 : 1;
     bool smaller = false;
     
-    char** found_redirect = find_redirect(found_pipes[i], &smaller);
-    if (found_redirect == NULL) {
-        printf("This command is not valid\n");
-        return;
-    }
+    char** found_redirect = find_redirect(part, &smaller);
+    if (found_redirect == NULL) return -1;
 
-    // on sauvegarde le pointeur original ici
-    // C'est l'adresse exacte du malloc fait dans find_redirect
     char* ptr_to_free = found_redirect[0]; 
-
     char** no_space = remove_space(found_redirect, n, &size);
-    
-    // On passe directement no_space (split_words est souvent inutile ici)
     char** final = new_commands(no_space[0], no_space, size);
 
-    if (final == NULL) {
-        // nettoyage si commande interne (myenv, etc)
-        for(int k=0; k<size; k++) free(no_space[k]);
-        free(no_space);
-        if (ptr_to_free) free(ptr_to_free); // Libère copy2
-        free(found_redirect);
-        return;
+    pid_t pid = -1;
+    if (final != NULL) {
+        if (pipes != NULL) {
+            pid = call_fork_exec_pipe(final, pipes, isfirst);
+        } else {
+            pid = call_fork_exec(final);
+        }
+        if (final != no_space) free(final);
     }
 
-    if (pipes != NULL) {
-        pid_comm_actuelle = call_fork_exec_pipe(final, pipes, isfirst);
-    } else {
-        pid_comm_actuelle = call_fork_exec(final);
-    }
-
-    if (pid_comm_actuelle > 0) {
-        waitpid(pid_comm_actuelle, NULL, 0);
-        pid_comm_actuelle = -1;
-    }
-
-    // nettoyage
-    for(int k=0; k<size; k++) {
-        free(no_space[k]); 
-    }
+    // Nettoyage mémoire
+    for(int k=0; k<size; k++) free(no_space[k]);
     free(no_space);
-
-    if (ptr_to_free) {
-        free(ptr_to_free); // Libère la mémoire de find_redirect
-    }
+    if (ptr_to_free) free(ptr_to_free);
     free(found_redirect);
-
-    // On libère final uniquement si c'est un nouveau tableau (alias)
-    if (final != no_space) {
-        free(final);
-    }
+    
+    return pid;
 }
 
 int main() {
@@ -108,37 +83,32 @@ int main() {
         if (n == 0) continue;
         
         char** found_pipes = find_pipes(input, n);
-        if (found_pipes == NULL) {
-            printf("This command is not valide\n");
-            continue;
-        } else if (found_pipes[1] != NULL) {
+        if (found_pipes == NULL) continue;
+
+        if (found_pipes[1] != NULL) {
             int fd[2];
             if (pipe(fd) == -1) {
                 perror("pipe");
-                //continue;
-            } else if (found_pipes[1] != NULL) {
-            int fd[2];
-            pipe(fd);
-            // On lance les deux sans attendre à l'intérieur de exec_com
-            // OU on s'assure que les closes sont faits.
-            exec_com(found_pipes, n, fd, true);
-            exec_com(found_pipes, n, fd, false);
-            close(fd[0]); // Fermer ICI
-            close(fd[1]); // Fermer ICI
+            } else {
+                // MODIF : Lancer les deux processus et fermer les pipes dans le parent pour éviter le blocage
+                pid_t p1 = launch_command_part(found_pipes[0], n, fd, true);
+                pid_t p2 = launch_command_part(found_pipes[1], n, fd, false);
+                
+                close(fd[0]);
+                close(fd[1]);
+                
+                waitpid(p1, NULL, 0);
+                waitpid(p2, NULL, 0);
             }
         } else {
-            exec_com(found_pipes, n, NULL, true);
+            pid_t p = launch_command_part(found_pipes[0], n, NULL, true);
+            if (p > 0) waitpid(p, NULL, 0);
         }
 
-        // ZONE DE NETTOYAGE (Correction des Leaks)
-        // Si on a trouvé un pipe, find_pipes a fait un malloc pour "copy"
-        // Si nb_pipes == 0, found_pipes[0] pointe vers l'input statique (pas de malloc)
-        // Mais si nb_pipes == 1, found_pipes[0] pointe vers le malloc de "copy"
+        // ZONE DE NETTOYAGE
         if (count(input, '|') == 1) {
             free(found_pipes[0]); 
         }
-        
-        // libérer le tableau de pointeurs lui-même
         free(found_pipes);
     }
     return 0;

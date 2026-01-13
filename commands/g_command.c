@@ -82,24 +82,30 @@ char** find_redirect(char* found_pipes, bool* smaller) {
 }
 
 char** remove_space(char** found_redirect, int n, int* size) {
-    // On alloue n+2 pour être large et éviter l'overflow du Sanitizer
+    // n = length of original input
+    // MODIF : n + 2 pour éviter le heap-buffer-overflow détecté par ASAN
     char** res = (char**)malloc(sizeof(char*) * (n + 2));
     int j = 0;
 
     for (int k = 0; found_redirect[k] != NULL; k++) {
+        // strdup est nécessaire pour que chaque mot ait sa propre mémoire
         char* work_copy = strdup(found_redirect[k]); 
-        // On utilise " \t\n\r" comme AnneC (ou presque) pour tout nettoyer
-        char* token = strtok(work_copy, " \t\n\r");
+        
+        // MODIF : Utilisation de " \t\n\r" pour supprimer TOUS les types d'espaces
+        // C'est ce qui règle le bug "execvp: No such file or directory"
+        char* token = strtok(work_copy, " \t\n\r\xC2\xA0"); // supprime les espaces indésirables en plus
         
         while (token != NULL) {
-            res[j] = strdup(token); 
-            j++;
-            token = strtok(NULL, " \t\n\r");
+            if (strlen(token) > 0) {
+                res[j] = strdup(token); 
+                j++;
+            }
+            token = strtok(NULL, " \t\n\r\xC2\xA0");;
         }
         free(work_copy); 
     }
     
-    res[j] = NULL; // On ferme proprement
+    res[j] = NULL; // Un seul NULL à la toute fin
     *size = j;
     return res;
 }
@@ -119,33 +125,42 @@ char** new_commands(char* word, char** sentence, int n) {
         return NULL; 
     }
 
+    // On prend un peu plus large pour les alias)
     char** new = (char**)malloc(sizeof(char*)*(n+10));
     int i = 0;
 
     if (strcmp(word, "myps")==0) {
-        new[0] = "ps"; new[1] = "-e"; new[2] = "-o";
+        new[0] = "ps";
+        new[1] = "-e";
+        new[2] = "-o";
         new[3] = "pid,ppid,uid,vsz,rss,comm";
-        i = 4;
+        i = 4; // On a ajouté 4 arguments, le reste de sentence viendra après
     } else if (strcmp(word, "mypstree")==0) {
-        new[0] = "pstree"; new[1] = "-p";
+        new[0] = "pstree";
+        new[1] = "-p";
         i = 2;
     } else if (strcmp(word, "mynetstat")==0) {
-        new[0] = "netstat"; new[1] = "-tunap";
+        new[0] = "netstat";
+        new[1] = "-tunap";
         i = 2;
     } else if (strcmp(word, "myarp")==0) {
-        new[0] = "arp"; new[1] = "-n";
+        new[0] = "arp";
+        new[1] = "-n";
         i = 2;
     } else if (strcmp(word, "myexe")==0) {
-        new[0] = "grep"; new[1] = ".elf";
+        new[0] = "grep";
+        new[1] = ".elf";
         i = 2;
     } else {
         // Commande classique
-        for(int k=0; k<n; k++) { new[k] = sentence[k]; }
+        for(int k=0; k<n; k++) {
+            new[k] = sentence[k];
+        }
         new[n] = NULL;
         return new;
     }
 
-    // Ajout des arguments après l'alias
+    // Ajout des arguments originaux après l'alias  
     for (int k = 1; k < n; k++) {
         new[i] = sentence[k];
         i++;

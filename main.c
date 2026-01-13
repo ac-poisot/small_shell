@@ -26,8 +26,10 @@ void handler(int sig) {
 }
 
 char*** split_words(char** words, int n) {
-    char*** res = (char***)malloc(sizeof(char**)*n+1);
-    res[0] = words; // Simplification pour ton cas actuel
+    (void)n;
+    char*** res = (char***)malloc(sizeof(char**)*2);
+    res[0] = words;
+    res[1] = NULL;
     return res;
 }
 
@@ -114,11 +116,15 @@ int main() {
             if (pipe(fd) == -1) {
                 perror("pipe");
                 //continue;
-            } else {
-                exec_com(found_pipes, n, fd, true);
-                exec_com(found_pipes, n, fd, false);
-                close(fd[0]);
-                close(fd[1]);
+            } else if (found_pipes[1] != NULL) {
+            int fd[2];
+            pipe(fd);
+            // On lance les deux sans attendre à l'intérieur de exec_com
+            // OU on s'assure que les closes sont faits.
+            exec_com(found_pipes, n, fd, true);
+            exec_com(found_pipes, n, fd, false);
+            close(fd[0]); // Fermer ICI
+            close(fd[1]); // Fermer ICI
             }
         } else {
             exec_com(found_pipes, n, NULL, true);

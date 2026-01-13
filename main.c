@@ -26,7 +26,6 @@ void handler(int sig) {
 }
 
 char*** split_words(char** words, int n) {
-    // MODIF : (void)n pour supprimer le warning unused parameter
     (void)n;
     char*** res = (char***)malloc(sizeof(char**)*2);
     res[0] = words; 
@@ -34,40 +33,31 @@ char*** split_words(char** words, int n) {
     return res;
 }
 
-// MODIF : Nouvelle fonction pour lancer une partie de commande sans bloquer (nécessaire pour les pipes)
-// FUSION : On garde ta structure de nettoyage mémoire mais on ajoute la logique d'ouverture de fichier des camarades
 pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
-    if (part == NULL) return -1; // Sécurité indispensable pour éviter le crash sur "ls |"
+    if (part == NULL) return -1;
 
     int size = 0;
     bool smaller = false;
+    pid_t pid = -1; // On initialise le PID qu'on va retourner
     
-    // Recherche des < >  
     char** found_redirect = find_redirect(part, &smaller);
     if (found_redirect == NULL) {
-        // printf("This command is not valide\n"); // Commentaire camarade
         return -1;
     }
 
-    char* ptr_to_free = found_redirect[0]; 
     char** no_space = remove_space(found_redirect, n, &size);
-    pid_t pid = -1;
 
-    // recherche de < ou > pour redirection
+    // Recherche de < ou > pour redirection
     if (found_redirect[1] != NULL && size >= 2) {
-        // TODO: Revérifier les flags en fonction de la direction 
-        // Pour >, on ouvre en écriture seule avec troncature; pour <, en lecture seule
         int flags = smaller ? O_RDONLY : (O_WRONLY | O_CREAT | O_TRUNC);
         int fd = open(no_space[size-1], flags, 0644);
         
         if (fd < 0) {
             perror("open");
         } else {
-            // On prépare la commande (sans le nom du fichier de redirection)
             char** final = new_commands(no_space[0], no_space, size - 1);
             if (final != NULL) {
                 if (pipes != NULL) {
-                    // Utilise la fonction combo pipe + redirect des camarades
                     pid = call_fork_exec_pipe_redirect(final, pipes, isfirst, fd, smaller);
                 } else {
                     pid = call_fork_exec_redirect(final, fd, smaller);
@@ -78,7 +68,7 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
         }
     }  
     else {
-        // pas de redirect -> retirer les espaces et exécuter normalement
+        // pas de redirect
         char** final = new_commands(no_space[0], no_space, size);
         if (final != NULL) {
             if (pipes != NULL) {
@@ -90,13 +80,18 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
         }
     }
 
-    // Nettoyage mémoire (Ta zone de nettoyage)
+    // Nettoyage mémoire
     for(int k=0; k<size; k++) free(no_space[k]);
     free(no_space);
-    if (ptr_to_free) free(ptr_to_free);
-    free(found_redirect);
     
-    return pid;
+    if (found_redirect) {
+        for (int i = 0; found_redirect[i] != NULL; i++) {
+            free(found_redirect[i]);
+        }
+        free(found_redirect);
+    }
+
+    return pid; // CORRECTIF : On retourne le PID pour le waitpid du main
 }
 
 int main() {
@@ -119,32 +114,24 @@ int main() {
         char** found_pipes = find_pipes(input, n);
         
         if (found_pipes == NULL) {
-             // printf("This command is not valide\n"); 
              continue;
         }
 
-        // Gestion des pipes
         if (found_pipes[1] != NULL) {
             int fd[2];
-            // if (pipe(pipes) == -1) { perror("Pipe error !"); exit(1); } // Logique simplifiée ici
             if (pipe(fd) == -1) {
                 perror("pipe");
             } else {
-                // MODIF : Lancer les deux processus et fermer les pipes dans le parent pour éviter le blocage
-                // Lance les deux commandes sans fermer les pipes entre les deux
                 pid_t p1 = launch_command_part(found_pipes[0], n, fd, true);
                 pid_t p2 = launch_command_part(found_pipes[1], n, fd, false);
                 
-                // Fermer les pipes dans le parent après avoir lancé les deux enfants
                 close(fd[0]);
                 close(fd[1]);
                 
-                // Attendre les deux processus
                 if (p1 > 0) waitpid(p1, NULL, 0);
                 if (p2 > 0) waitpid(p2, NULL, 0);
             }
         } else {
-            // Pas de pipe
             pid_t p = launch_command_part(found_pipes[0], n, NULL, true);
             if (p > 0) {
                 pid_comm_actuelle = p;
@@ -153,9 +140,10 @@ int main() {
             }
         }
 
-        // ZONE DE NETTOYAGE
-        if (count(input, '|') == 1) {
+        if (found_pipes[1] != NULL) {
             free(found_pipes[0]); 
+        } else if (found_pipes[0] != input) {
+            free(found_pipes[0]);
         }
         free(found_pipes);
     }

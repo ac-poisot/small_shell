@@ -1,0 +1,17 @@
+total 204
+drwxr-xr-x 1 camilla camilla    258 janv. 13 20:21 .
+drwxr-xr-x 1 camilla camilla    186 déc.  30 17:23 ..
+drwxr-xr-x 1 camilla camilla    156 janv. 13 20:21 commands
+-rw-r--r-- 1 camilla camilla     22 janv. 13 20:19 fichiers_c.txt
+drwxr-xr-x 1 camilla camilla    204 janv. 13 20:21 .git
+-rw-rw-r-- 1 camilla camilla     38 janv. 13 18:50 .gitignore
+-rw-rw-r-- 1 camilla camilla     63 janv. 13 20:18 liste.txt
+-rwxrwxr-x 1 camilla camilla 137632 janv. 13 20:21 main
+-rw-rw-r-- 1 camilla camilla   5417 janv. 13 20:18 main.c
+-rw-rw-r-- 1 camilla camilla  36384 janv. 13 20:21 main.o
+-rw-rw-r-- 1 camilla camilla   1164 janv. 13 19:25 Makefile
+-rw-r--r-- 1 camilla camilla      0 janv. 13 20:19 processus_root.txt
+-rw-r--r-- 1 camilla camilla    434 déc.  26 13:04 README.md
+-rw-rw-r-- 1 camilla camilla      7 janv. 13 20:18 resultat.txt
+-rw-r--r-- 1 camilla camilla      0 janv. 13 20:21 test_complet.txt
+drwxrwxr-x 1 camilla camilla     28 déc.  30 18:00 tests

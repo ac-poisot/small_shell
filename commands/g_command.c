@@ -104,9 +104,9 @@ char** remove_space(char** found_redirect, int n, int* size) {
     return res;
 }
 
-// fonction de parse
+//fonction de parse
 char** new_commands(char* word, char** sentence, int n) {
-    // Commandes internes qui ne nécessitent pas de fork
+    // commandes internes
     if (strcmp(word, "myinfo") == 0) {
         myinfo();
         return NULL;
@@ -119,12 +119,16 @@ char** new_commands(char* word, char** sentence, int n) {
         return NULL; 
     }
 
-    // Préparation pour les commandes avec alias ou normales
-    char** new = (char**)malloc(sizeof(char*)*(n+3));
+    // On prend un peu plus large pour les alias)
+    char** new = (char**)malloc(sizeof(char*)*(n+10));
     int i = 0;
 
     if (strcmp(word, "myps")==0) {
-        new[i] = "ps";
+        new[0] = "ps";
+        new[1] = "-e";
+        new[2] = "-o";
+        new[3] = "pid,ppid,uid,vsz,rss,comm";
+        i = 4; // On a ajouté 4 arguments, le reste de sentence viendra après
     } else if (strcmp(word, "mypstree")==0) {
         new[i] = "pstree";
         new[i+1] = "-p";
@@ -150,11 +154,13 @@ char** new_commands(char* word, char** sentence, int n) {
         return new;
     }
 
-    // Ajout des arguments pour les alias
-    for (int k=1; k<n; k++) {
-        new[k+i] = sentence[k];
+    // Ajout des arguments originaux après l'alias  
+    int current_idx = i; 
+    for (int k = 1; k < n; k++) {
+        new[current_idx] = sentence[k];
+        current_idx++;
     }
-    new[n+i] = NULL;
+    new[current_idx] = NULL;
     return new;
 }
 

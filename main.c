@@ -35,25 +35,28 @@ void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
     int size = 0;
     int i = isfirst ? 0 : 1;
     bool smaller = false;
+    
     char** found_redirect = find_redirect(found_pipes[i], &smaller);
-
     if (found_redirect == NULL) {
-        printf("This command is not valide\n");
+        printf("This command is not valid\n");
         return;
     }
 
-    char** no_space = remove_space(found_redirect, n, &size);
-    char*** separated = split_words(no_space, size);
-    
-    char** final = new_commands(separated[0][0], separated[0], size);
+    // on sauvegarde le pointeur original ici
+    // C'est l'adresse exacte du malloc fait dans find_redirect
+    char* ptr_to_free = found_redirect[0]; 
 
-    // Si final est NULL, c'était une commande interne (myenv/myinfo) déjà traitée
+    char** no_space = remove_space(found_redirect, n, &size);
+    
+    // On passe directement no_space (split_words est souvent inutile ici)
+    char** final = new_commands(no_space[0], no_space, size);
+
     if (final == NULL) {
-        // Libération de la mémoire de remove_space
+        // nettoyage si commande interne (myenv, etc)
         for(int k=0; k<size; k++) free(no_space[k]);
         free(no_space);
+        if (ptr_to_free) free(ptr_to_free); // Libère copy2
         free(found_redirect);
-        free(separated);
         return;
     }
 
@@ -68,12 +71,21 @@ void exec_com(char** found_pipes, int n, int pipes[2], bool isfirst) {
         pid_comm_actuelle = -1;
     }
 
-    // Nettoyage
-    for(int k=0; k<size; k++) free(no_space[k]);
+    // nettoyage
+    for(int k=0; k<size; k++) {
+        free(no_space[k]); 
+    }
     free(no_space);
-    free(final); 
+
+    if (ptr_to_free) {
+        free(ptr_to_free); // Libère la mémoire de find_redirect
+    }
     free(found_redirect);
-    free(separated);
+
+    // On libère final uniquement si c'est un nouveau tableau (alias)
+    if (final != no_space) {
+        free(final);
+    }
 }
 
 int main() {
@@ -96,19 +108,31 @@ int main() {
         char** found_pipes = find_pipes(input, n);
         if (found_pipes == NULL) {
             printf("This command is not valide\n");
+            continue;
         } else if (found_pipes[1] != NULL) {
             int fd[2];
             if (pipe(fd) == -1) {
                 perror("pipe");
-                continue;
+                //continue;
+            } else {
+                exec_com(found_pipes, n, fd, true);
+                exec_com(found_pipes, n, fd, false);
+                close(fd[0]);
+                close(fd[1]);
             }
-            exec_com(found_pipes, n, fd, true);
-            exec_com(found_pipes, n, fd, false);
-            close(fd[0]);
-            close(fd[1]);
         } else {
             exec_com(found_pipes, n, NULL, true);
         }
+
+        // ZONE DE NETTOYAGE (Correction des Leaks)
+        // Si on a trouvé un pipe, find_pipes a fait un malloc pour "copy"
+        // Si nb_pipes == 0, found_pipes[0] pointe vers l'input statique (pas de malloc)
+        // Mais si nb_pipes == 1, found_pipes[0] pointe vers le malloc de "copy"
+        if (count(input, '|') == 1) {
+            free(found_pipes[0]); 
+        }
+        
+        // libérer le tableau de pointeurs lui-même
         free(found_pipes);
     }
     return 0;

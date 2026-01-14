@@ -51,7 +51,7 @@ bool findIfSmaller(char* string) {
     return false;
 }
 
-char** find_redirect(char* found_pipes, bool* smaller) {
+char** find_redirect(char* found_pipes, bool* smaller, int* both) {
     if (found_pipes == NULL) return NULL;
 
     char** res_redirect = (char**)malloc(sizeof(char*)*6);
@@ -62,12 +62,23 @@ char** find_redirect(char* found_pipes, bool* smaller) {
     int i=0;
     int nb_l = count(found_pipes, '<');
     int nb_r = count(found_pipes, '>');
-    
     if (nb_l > 1 || nb_r > 1) {
         printf("error : to much redirections\n");
         free(res_redirect); // Ne pas oublier de libérer le tableau si on sort en erreur
         return NULL;
-    } else {
+    } else  {
+        if (nb_l == 1 && nb_r == 1) {
+            // boucler sur la chaîne
+            for (int k=0; found_pipes[k] != '\0'; k++) {
+                if (found_pipes[k] == '<') {
+                    (*both) = 1;
+                    break;
+                } else if (found_pipes[k] == '>'){
+                    (*both) = 2;
+                    break;
+                }
+            }   
+        }
         char* copy2 = strdup(found_pipes);
         char* sauv = strtok(copy2, "<>");
         while(sauv != NULL && i < 5) {
@@ -238,7 +249,7 @@ pid_t call_fork_exec_redirect(char** command, int fd, bool smaller){
         exit(1);
     }
     return pid;
-}
+} 
 
 pid_t call_fork_exec_pipe_redirect(char** command, int pipe_fd[2], bool input, int redirect_fd, bool smaller) {
     pid_t pid = fork();
@@ -260,6 +271,36 @@ pid_t call_fork_exec_pipe_redirect(char** command, int pipe_fd[2], bool input, i
         
         execvp(command[0], command);
         perror("execvp pipe_redirect");
+        exit(1);
+    }
+    return pid;
+}
+
+pid_t call_fork_exec_redirect_both(char** command, int fd1, int fd2, bool smaller, int both) {
+    pid_t pid = fork();
+    if (pid == 0){
+        int stream1;
+        int stream2;
+        if (both == 1) {
+            stream1 = STDOUT_FILENO;
+            stream2 = STDIN_FILENO;
+        }
+        else if (both == 2){
+            stream1 = STDIN_FILENO;
+            stream2 = STDOUT_FILENO;
+        }
+        if (dup2(fd1, stream1) < 0){
+            perror("dup2 stream1");
+            exit(2);
+        }
+        if (dup2(fd2, stream2) < 0){
+            perror("dup2 stream2");
+            exit(3);
+        }
+        close(fd1);
+        close(fd2);
+        execvp(command[0], command);
+        perror("execvp redirect");
         exit(1);
     }
     return pid;

@@ -39,9 +39,10 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
 
     int size = 0;
     bool smaller = false;
+    int both = -1;
     pid_t pid = -1; // On initialise le PID qu'on va retourner
     
-    char** found_redirect = find_redirect(part, &smaller);
+    char** found_redirect = find_redirect(part, &smaller, &both);
     if (found_redirect == NULL) {
         return -1;
     }
@@ -50,15 +51,23 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
 
     // Recherche de < ou > pour redirection
     if (found_redirect[1] != NULL && size >= 2) {
-        int flags = smaller ? O_RDONLY : (O_WRONLY | O_CREAT | O_TRUNC);
+        int flags = (smaller && both == -1) || both == 2 ? O_RDONLY : (O_WRONLY | O_CREAT | O_TRUNC);
         int fd = open(no_space[size-1], flags, 0644);
+        int fd2 = -1;
+        if (both != -1) {
+            int flags2 = both == 2 ? (O_WRONLY | O_CREAT | O_TRUNC) : O_RDONLY;
+            fd2 = open(no_space[size-2], flags2, 0644);
+        }
         
         if (fd < 0) {
             perror("open");
         } else {
-            char** final = new_commands(no_space[0], no_space, size - 1);
+            char** final = new_commands(no_space[0], no_space, size - 1 - (both != -1 ? 1 : 0));
             if (final != NULL) {
-                if (pipes != NULL) {
+                if (both != -1) {
+                    pid = call_fork_exec_redirect_both(final, fd, fd2, smaller, both);
+                    if (fd2 >= 0) close(fd2);
+                } else if (pipes != NULL) {
                     pid = call_fork_exec_pipe_redirect(final, pipes, isfirst, fd, smaller);
                 } else {
                     pid = call_fork_exec_redirect(final, fd, smaller);

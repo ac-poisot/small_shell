@@ -3,5 +3,4 @@
 
 void myinfo(void);
 
-#include "myinfo.c"
 #endif

@@ -3,4 +3,6 @@
 
 void myenv(const char *pid);
 
+#include "myenv.c"
+
 #endif

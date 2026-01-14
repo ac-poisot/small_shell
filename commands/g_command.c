@@ -129,6 +129,31 @@ char** new_commands(char* word, char** sentence, int n) {
             printf("Usage: mymaps -p <PID>\n");
             return NULL;
         }
+    } else if (strcmp(word, "mydump") == 0) {
+        // mydump -p <PID> --start 0x... --end 0x... -o fichier
+        const char *pid_arg = NULL;
+        const char *start_arg = NULL;
+        const char *end_arg = NULL;
+        const char *output_arg = NULL;
+        
+        for (int k = 1; sentence[k] != NULL; k++) {
+            if (strcmp(sentence[k], "-p") == 0 && sentence[k+1]) {
+                pid_arg = sentence[++k];
+            } else if (strcmp(sentence[k], "--start") == 0 && sentence[k+1]) {
+                start_arg = sentence[++k];
+            } else if (strcmp(sentence[k], "--end") == 0 && sentence[k+1]) {
+                end_arg = sentence[++k];
+            } else if (strcmp(sentence[k], "-o") == 0 && sentence[k+1]) {
+                output_arg = sentence[++k];
+            }
+        }
+        
+        if (pid_arg && start_arg && end_arg && output_arg) {
+            mydump(pid_arg, start_arg, end_arg, output_arg);
+        } else {
+            printf("Usage: mydump -p <PID> --start 0x... --end 0x... -o <fichier>\n");
+        }
+        return NULL;
     }
 
     char** new = (char**)malloc(sizeof(char*)*(n+10));

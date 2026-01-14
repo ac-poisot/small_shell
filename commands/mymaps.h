@@ -7,4 +7,5 @@
  */
 void mymaps(char* pid);
 
+#include "mymaps.c"
 #endif

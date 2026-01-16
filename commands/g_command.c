@@ -174,29 +174,29 @@ char** new_commands(char* word, char** sentence, int n) {
     int i = 0;
 
     if (strcmp(word, "myps")==0) {
-        new[0] = strdup("ps"); new[1] = strdup("-e"); // strdup ici aussi !
-        new[2] = strdup("-o"); new[3] = strdup("pid,ppid,uid,vsz,rss,comm");
+        new[0] = "ps"; new[1] = "-e"; // strdup ici aussi !
+        new[2] = "-o"; new[3] = "pid,ppid,uid,vsz,rss,comm";
         i = 4;
     } else if (strcmp(word, "mypstree")==0) {
-        new[0] = strdup("pstree"); new[1] = strdup("-p");
+        new[0] = "pstree"; new[1] = "-p";
         i = 2;
     } else if (strcmp(word, "mynetstat")==0) {
-        new[0] = strdup("netstat"); new[1] = strdup("-tunap");
+        new[0] = "netstat"; new[1] = "-tunap";
         i = 2;
     } else if (strcmp(word, "myarp")==0) {
-        new[0] = strdup("arp"); new[1] = strdup("-n");
+        new[0] = "arp"; new[1] = "-n";
         i = 2;
     } else if (strcmp(word, "myexe")==0) {
         // find / -name "*.bin" -or -name "*.axf" -or -name "*.elf" -or -name "*.o" -or -name "*.prx" -or -name "*.so" -or -type f ! -name "*.*"
         printf("patate\n");
-        new[0] = strdup("find"); new[1] = strdup("/");
-        new[2] = strdup("-name"); new[3] = strdup("*.bin");
-        new[4] = strdup("-or");new[5] = strdup("-name"); new[6] = strdup("*.o");
-        new[7] = strdup("-or");new[8] = strdup("-name"); new[9] = strdup("*.elf");
-        new[10] = strdup("-or");new[11] = strdup("-name"); new[12] = strdup("*.o");
-        new[13] = strdup("-or");new[14] = strdup("-name"); new[15] = strdup("*.prx");
-        new[16] = strdup("-or");new[17] = strdup("-name"); new[18] = strdup("*.so");
-        new[19] = strdup("-or");new[20] = strdup("-name"); new[21] = strdup("*.sh");
+        new[0] = "find"; new[1] = "/";
+        new[2] = "-name"; new[3] = "*.bin";
+        new[4] = "-or"; new[5] = "-name"; new[6] = "*.o";
+        new[7] = "-or"; new[8] = "-name"; new[9] = "*.elf";
+        new[10] = "-or"; new[11] = "-name"; new[12] = "*.o";
+        new[13] = "-or"; new[14] = "-name"; new[15] = "*.prx";
+        new[16] = "-or"; new[17] = "-name"; new[18] = "*.so";
+        new[19] = "-or"; new[20] = "-name"; new[21] = "*.sh";
         i = 22;
     } else {
         // Commande classique

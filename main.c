@@ -8,21 +8,25 @@
 #include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 #include "commands/g_command.h"
 
 pid_t pid_comm_actuelle = -1;
 
+// Gestionnaire de signal (Ctrl+C) optimisé pour Readline
 void handler(int sig) {
     (void)sig; 
     if (pid_comm_actuelle > 0) {
         kill(pid_comm_actuelle, SIGINT);
-        // On ne met pas waitpid ici car le main s'en occupe déjà
         pid_comm_actuelle = -1;
         write(1, "\n", 1);
     } else {
-        // Au lieu de exit(0), on réaffiche juste un saut de ligne
-        write(1, "\n$> ", 4); 
+        write(1, "\n", 1);
+        rl_on_new_line();
+        rl_replace_line("", 0);
+        rl_redisplay();
     }
 }
 
@@ -40,16 +44,13 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
     int size = 0;
     bool smaller = false;
     int both = -1;
-    pid_t pid = -1; // On initialise le PID qu'on va retourner
+    pid_t pid = -1;
     
     char** found_redirect = find_redirect(part, &smaller, &both);
-    if (found_redirect == NULL) {
-        return -1;
-    }
+    if (found_redirect == NULL) return -1;
 
     char** no_space = remove_space(found_redirect, n, &size);
 
-    // Recherche de < ou > pour redirection
     if (found_redirect[1] != NULL && size >= 2) {
         int flags = (smaller && both == -1) || both == 2 ? O_RDONLY : (O_WRONLY | O_CREAT | O_TRUNC);
         int fd = open(no_space[size-1], flags, 0644);
@@ -78,7 +79,6 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
         }
     }  
     else {
-        // pas de redirect
         char** final = new_commands(no_space[0], no_space, size);
         if (final != NULL) {
             if (pipes != NULL) {
@@ -90,52 +90,49 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
         }
     }
 
-    // Nettoyage mémoire
     for(int k=0; k<size; k++) free(no_space[k]);
     free(no_space);
     
     if (found_redirect) {
-        for (int i = 0; found_redirect[i] != NULL; i++) {
-            free(found_redirect[i]);
-        }
+        for (int i = 0; found_redirect[i] != NULL; i++) free(found_redirect[i]);
         free(found_redirect);
     }
-
-    return pid; // CORRECTIF : On retourne le PID pour le waitpid du main
+    return pid;
 }
 
 int main() {
     struct sigaction nvt;
     memset(&nvt, 0, sizeof(nvt));
     nvt.sa_handler = handler;
-    // On retire SA_RESTART pour que fgets soit bien interrompu par le signal
+    nvt.sa_flags = SA_RESTART; // Indispensable pour ne pas faire bugger readline
     sigaction(SIGINT, &nvt, NULL);
 
-    char input[1000];
-    while (true) {
-        printf("$> ");
-        fflush(stdout);
+    char *input;
 
-        // Gestion différenciée de Ctrl+C et Ctrl+D
-        if (!fgets(input, 1000, stdin)) {
-            if (errno == EINTR) {
-                // C'était un Ctrl+C, on réinitialise errno et on reboucle
-                errno = 0;
-                printf("\n"); // Pour passer à la ligne après le ^C
-                continue; 
-            }
-            // Sinon c'est Ctrl+D, on quitte
+    while (true) {
+        // Affiche le prompt et attend la saisie
+        input = readline("$> ");
+
+        // Gestion du Ctrl+D
+        if (input == NULL) {
             printf("exit\n");
             break;
         }
 
-        input[strcspn(input, "\n")] = 0;
+        // Ignore les entrées vides
+        if (strlen(input) == 0) {
+            free(input);
+            continue;
+        }
+
+        // Ajout à l'historique (Flèche Haut)
+        add_history(input);
+
         int n = strlen(input);
-        if (n == 0) continue;
-        
         char** found_pipes = find_pipes(input, n);
         
         if (found_pipes == NULL) {
+             free(input);
              continue;
         }
 
@@ -162,12 +159,14 @@ int main() {
             }
         }
 
-        if (found_pipes[1] != NULL) {
-            free(found_pipes[0]); 
-        } else if (found_pipes[0] != input) {
-            free(found_pipes[0]);
+        // Nettoyage
+        if (found_pipes != NULL) {
+            if (found_pipes[0] != NULL) {
+                free(found_pipes[0]); // Libère le strdup fait dans find_pipes
+            }
+            free(found_pipes); // Libère le tableau
         }
-        free(found_pipes);
+        free(input);
     }
     return 0;
 }

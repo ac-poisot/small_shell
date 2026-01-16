@@ -6,7 +6,7 @@ OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o commands/m
 
 # Règle pour générer l'exécutable principal 'main'
 main: $(OBJS)
-	$(CC) $(CFLAGS) -o main $(OBJS)
+	$(CC) $(CFLAGS) -o main $(OBJS) -lreadline
 
 # Règle pour générer l’exécutable de tests
 test: commands/g_command.o tests/test_generic.o

@@ -11,6 +11,7 @@
 #include "myenv.h"
 #include "mymaps.h"
 #include "mylof.h"
+#include "mydelexe.h"
 
 // fonction count
 int count(char* s, char c) {
@@ -134,6 +135,9 @@ char** new_commands(char* word, char** sentence, int n) {
         } else {
             printf("Usage: myenv -p <PID>\n");
         }
+        return NULL; 
+    } else if (strcmp(word, "mydelexe") == 0) {
+        mydelexe();
         return NULL; 
     } else if (strcmp(word, "mymaps") == 0) {
         if (sentence[1] && strcmp(sentence[1], "-p") == 0 && sentence[2]) {

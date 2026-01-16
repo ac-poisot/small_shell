@@ -2,7 +2,7 @@ CFLAGS = -std=c99 -Wall -Wextra -pedantic -g -fsanitize=address,undefined
 CC = gcc
 
 # Liste complète des objets pour ne rien oublier
-OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o commands/mymaps.o commands/mydump.o commands/mylof.o
+OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o commands/mymaps.o commands/mydump.o commands/mylof.o commands/mydelexe.o
 
 # Règle pour générer l'exécutable principal 'main'
 build: $(OBJS)
@@ -33,6 +33,8 @@ commands/mydump.o: commands/mydump.c commands/mydump.h
 
 commands/mylof.o: commands/mylof.c commands/mylof.h
 	$(CC) $(CFLAGS) -c commands/mylof.c -o commands/mylof.o
+commands/mydelexe.o: commands/mydelexe.c commands/mydelexe.h
+	$(CC) $(CFLAGS) -c commands/mydelexe.c -o commands/mydelexe.o
 
 tests/test_generic.o: tests/test_generic.c commands/g_command.h
 	$(CC) -c $(CFLAGS) tests/test_generic.c

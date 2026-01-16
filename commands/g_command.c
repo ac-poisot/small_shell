@@ -10,6 +10,8 @@
 #include "myinfo.h"
 #include "myenv.h"
 #include "mymaps.h"
+#include "mylof.h"
+#include "mydelexe.h"
 
 // fonction count
 int count(char* s, char c) {
@@ -134,6 +136,9 @@ char** new_commands(char* word, char** sentence, int n) {
             printf("Usage: myenv -p <PID>\n");
         }
         return NULL; 
+    } else if (strcmp(word, "mydelexe") == 0) {
+        mydelexe();
+        return NULL; 
     } else if (strcmp(word, "mymaps") == 0) {
         if (sentence[1] && strcmp(sentence[1], "-p") == 0 && sentence[2]) {
             // On appelle une fonction mymaps que l'on va créer
@@ -166,6 +171,13 @@ char** new_commands(char* word, char** sentence, int n) {
             mydump(pid_arg, start_arg, end_arg, output_arg);
         } else {
             printf("Usage: mydump -p <PID> --start 0x... --end 0x... -o <fichier>\n");
+        }
+        return NULL;    
+    } else if (strcmp(word, "mylof") == 0) {
+        if (sentence[1] && strcmp(sentence[1], "-p") == 0 && sentence[2]) {
+            mylof(sentence[2]);
+        } else {
+            printf("Usage: mylof -p <PID>\n");
         }
         return NULL;
     }

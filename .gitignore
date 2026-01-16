@@ -4,3 +4,4 @@ main.dSYM
 *.o
 main
 test
+*.sh

@@ -167,7 +167,7 @@ char** new_commands(char* word, char** sentence, int n) {
         return NULL;
     }
 
-    char** new = (char**)malloc(sizeof(char*)*(n+10));
+    char** new = (char**)malloc(sizeof(char*)*(n+23));
     int i = 0;
 
     if (strcmp(word, "myps")==0) {
@@ -184,8 +184,17 @@ char** new_commands(char* word, char** sentence, int n) {
         new[0] = strdup("arp"); new[1] = strdup("-n");
         i = 2;
     } else if (strcmp(word, "myexe")==0) {
-        new[0] = strdup("grep"); new[1] = strdup(".elf");
-        i = 2;
+        // find / -name "*.bin" -or -name "*.axf" -or -name "*.elf" -or -name "*.o" -or -name "*.prx" -or -name "*.so" -or -type f ! -name "*.*"
+        printf("patate\n");
+        new[0] = strdup("find"); new[1] = strdup("/");
+        new[2] = strdup("-name"); new[3] = strdup("*.bin");
+        new[4] = strdup("-or");new[5] = strdup("-name"); new[6] = strdup("*.o");
+        new[7] = strdup("-or");new[8] = strdup("-name"); new[9] = strdup("*.elf");
+        new[10] = strdup("-or");new[11] = strdup("-name"); new[12] = strdup("*.o");
+        new[13] = strdup("-or");new[14] = strdup("-name"); new[15] = strdup("*.prx");
+        new[16] = strdup("-or");new[17] = strdup("-name"); new[18] = strdup("*.so");
+        new[19] = strdup("-or");new[20] = strdup("-name"); new[21] = strdup("*.sh");
+        i = 22;
     } else {
         // Commande classique
         for(int k=0; k<n; k++) {

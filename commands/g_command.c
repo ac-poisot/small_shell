@@ -120,7 +120,10 @@ char** remove_space(char** found_redirect, int n, int* size) {
 char** new_commands(char* word, char** sentence, int n) {
     if (word == NULL || strlen(word) == 0) return NULL;
 
-    // Commandes internes
+    // Commandes internes    
+    if (strcmp(word, "exit") == 0) {
+        exit(0);
+    }
     if (strcmp(word, "myinfo") == 0) {
         myinfo();
         return NULL;

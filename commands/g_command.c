@@ -208,10 +208,14 @@ char** new_commands(char* word, char** sentence, int n) {
 
 pid_t call_fork_exec(char** command) {
     pid_t pid = fork();
+    if (pid == -1) {
+        perror("fork");
+        return -1;
+    }
     if (pid == 0) {
         execvp(command[0], command);
-        perror("execvp");
-        exit(1);
+        fprintf(stderr, "%s : commande introuvable\n", command[0]);
+        exit(EXIT_FAILURE); 
     } 
     return pid;
 }

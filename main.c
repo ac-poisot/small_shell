@@ -86,7 +86,12 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
             } else {
                 pid = call_fork_exec(final);
             }
-            if (final != no_space) free(final);
+            if (final != no_space) {
+                for (int i = 0; final[i] != NULL; i++) {
+                    free(final[i]);
+                }
+                free(final);
+            }
         }
     }
 

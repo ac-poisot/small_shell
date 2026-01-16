@@ -49,15 +49,15 @@ sudo apt-get install libreadline-dev
 ```
 
 ### Compilation
-**Pour compiler le projet :**
-```bash
-make
-
-```
-
 **Pour nettoyer les fichiers objets et l'exécutable :**
 ```bash
 make clean
+
+```
+
+**Pour compiler le projet :**
+```bash
+make
 
 ```
 

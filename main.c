@@ -73,6 +73,7 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
                 } else {
                     pid = call_fork_exec_redirect(final, fd, smaller);
                 }
+                
                 if (final != no_space) free(final);
             }
             close(fd);
@@ -86,16 +87,14 @@ pid_t launch_command_part(char* part, int n, int pipes[2], bool isfirst) {
             } else {
                 pid = call_fork_exec(final);
             }
-            if (final != no_space) {
-                for (int i = 0; final[i] != NULL; i++) {
-                    free(final[i]);
-                }
-                free(final);
-            }
+
+            if (final != no_space) free(final);
         }
     }
 
-    for(int k=0; k<size; k++) free(no_space[k]);
+    for(int k=0; k<size; k++) {
+        if (no_space[k] != NULL) free(no_space[k]);
+    }
     free(no_space);
     
     if (found_redirect) {

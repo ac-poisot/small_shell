@@ -5,7 +5,7 @@ CC = gcc
 OBJS = main.o commands/g_command.o commands/myinfo.o commands/myenv.o commands/mymaps.o commands/mydump.o
 
 # Règle pour générer l'exécutable principal 'main'
-main: $(OBJS)
+build: $(OBJS)
 	$(CC) $(CFLAGS) -o main $(OBJS)
 
 # Règle pour générer l’exécutable de tests

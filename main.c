@@ -15,7 +15,7 @@
 
 pid_t pid_comm_actuelle = -1;
 
-// Gestionnaire de signal (Ctrl+C) optimisé pour Readline
+// Gestionnaire de signal (Ctrl+C) optimisé pour readline
 void handler(int sig) {
     (void)sig; 
     if (pid_comm_actuelle > 0) {
@@ -104,28 +104,27 @@ int main() {
     struct sigaction nvt;
     memset(&nvt, 0, sizeof(nvt));
     nvt.sa_handler = handler;
-    nvt.sa_flags = SA_RESTART; // Indispensable pour ne pas faire bugger readline
+    nvt.sa_flags = SA_RESTART; // pour ne pas faire bugger readline
     sigaction(SIGINT, &nvt, NULL);
 
     char *input;
 
     while (true) {
-        // Affiche le prompt et attend la saisie
         input = readline("$> ");
 
-        // Gestion du Ctrl+D
+        // gestion du Ctrl+D
         if (input == NULL) {
             printf("exit\n");
             break;
         }
 
-        // Ignore les entrées vides
+        // ignore les entrées vides
         if (strlen(input) == 0) {
             free(input);
             continue;
         }
 
-        // Ajout à l'historique (Flèche Haut)
+        // ajout à l'historique (flèche haut)
         add_history(input);
 
         int n = strlen(input);

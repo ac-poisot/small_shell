@@ -2,8 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
+#include <unistd.h>
 
-#include "myenv.h"
+#include "mylof.h"
 
 void mylof(const char *pid){
     char path[256];
@@ -17,8 +18,21 @@ void mylof(const char *pid){
         return;
     }
 
+    char temp_path[256];
+    char buf[100];
+
     while ((de = readdir(dr)) != NULL){
-        printf("%s\n", de->d_name);
+        snprintf(temp_path, sizeof(temp_path), "/proc/self/fd/%s", de->d_name);
+        int r = readlink(temp_path, buf, 100);
+        if (de->d_type == DT_LNK) {
+            int r = readlink(temp_path, buf, 100);
+            if (r == -1){
+                perror("readlink during mylof");
+                return;
+            }
+            buf[r] = '\0';
+            printf("%s\n", buf);
+        }
     }
 
     closedir(dr);
